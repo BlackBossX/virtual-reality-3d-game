@@ -2,6 +2,7 @@ import {cp, mkdir, readFile, writeFile, rm} from 'node:fs/promises';
 await rm('dist',{recursive:true,force:true});
 await mkdir('dist/vendor',{recursive:true});
 await cp('web','dist/web',{recursive:true});
+await cp('characters','dist/characters',{recursive:true});
 await cp('node_modules/three/build','dist/vendor/build',{recursive:true});
 await cp('node_modules/three/examples/jsm','dist/vendor/addons',{recursive:true});
 await mkdir('dist/kelaniya_3d_map/mobile_campus',{recursive:true});

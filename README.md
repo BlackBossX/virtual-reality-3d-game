@@ -11,7 +11,9 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173 on your computer. Click **Start walking**.
+Open http://localhost:5173 on your computer. Choose one of the four animated characters, then click **Let’s explore**. Use the character buttons, Left/Right arrows, or number keys 1–4 to choose; Enter activates the focused button. The campus loads after you press Play. Your choice is remembered on this browser.
+
+The **How to play** menu explains the controls before entering campus. During play, open **Controls → Change character** to return to the selection screen. Character models are the supplied Quaternius GLBs in `characters/`; their idle, walk and run clips drive the preview and gameplay avatar. Weapons included in the models are hidden.
 
 ## Phone and Cardboard
 
