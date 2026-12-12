@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { movement, clampPitch } from './movement.mjs';
+import { movement, clampPitch } from './movement.js';
 import {createLobby} from './lobby.js';
 import {loadCharacter,createCharacter} from './characters.js';
 import {RoomClient} from './network.js';
