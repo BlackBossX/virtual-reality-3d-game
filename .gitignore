@@ -21,3 +21,8 @@ Thumbs.db
 # Web game dependencies and build output
 node_modules/
 dist/
+
+# Local service credentials
+.env
+.env.*
+!.env.example

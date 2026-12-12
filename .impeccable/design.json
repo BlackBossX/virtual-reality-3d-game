@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T21:41:09.503841+00:00",
+  "title": "Design System: Kelaniya Campus Walk",
+  "extensions": {
+    "colorMeta": {
+      "menu-teal": {
+        "role": "primary",
+        "displayName": "Menu Teal",
+        "tonalRamp": [
+          "oklch(15% 0.0727 213.52)",
+          "oklch(26% 0.0727 213.52)",
+          "oklch(38% 0.0727 213.52)",
+          "oklch(49% 0.0727 213.52)",
+          "oklch(61% 0.0727 213.52)",
+          "oklch(72% 0.0727 213.52)",
+          "oklch(84% 0.0727 213.52)",
+          "oklch(95% 0.0727 213.52)"
+        ]
+      },
+      "menu-cream": {
+        "role": "primary",
+        "displayName": "Menu Cream",
+        "tonalRamp": [
+          "oklch(15% 0.0367 91.69)",
+          "oklch(26% 0.0367 91.69)",
+          "oklch(38% 0.0367 91.69)",
+          "oklch(49% 0.0367 91.69)",
+          "oklch(61% 0.0367 91.69)",
+          "oklch(72% 0.0367 91.69)",
+          "oklch(84% 0.0367 91.69)",
+          "oklch(95% 0.0367 91.69)"
+        ]
+      },
+      "menu-peach": {
+        "role": "primary",
+        "displayName": "Menu Peach",
+        "tonalRamp": [
+          "oklch(15% 0.1189 75.24)",
+          "oklch(26% 0.1189 75.24)",
+          "oklch(38% 0.1189 75.24)",
+          "oklch(49% 0.1189 75.24)",
+          "oklch(61% 0.1189 75.24)",
+          "oklch(72% 0.1189 75.24)",
+          "oklch(84% 0.1189 75.24)",
+          "oklch(95% 0.1189 75.24)"
+        ]
+      },
+      "menu-ink": {
+        "role": "neutral",
+        "displayName": "Menu Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0267 192.20)",
+          "oklch(26% 0.0267 192.20)",
+          "oklch(38% 0.0267 192.20)",
+          "oklch(49% 0.0267 192.20)",
+          "oklch(61% 0.0267 192.20)",
+          "oklch(72% 0.0267 192.20)",
+          "oklch(84% 0.0267 192.20)",
+          "oklch(95% 0.0267 192.20)"
+        ]
+      },
+      "choice-teal": {
+        "role": "primary",
+        "displayName": "Choice Teal",
+        "tonalRamp": [
+          "oklch(15% 0.0592 208.30)",
+          "oklch(26% 0.0592 208.30)",
+          "oklch(38% 0.0592 208.30)",
+          "oklch(49% 0.0592 208.30)",
+          "oklch(61% 0.0592 208.30)",
+          "oklch(72% 0.0592 208.30)",
+          "oklch(84% 0.0592 208.30)",
+          "oklch(95% 0.0592 208.30)"
+        ]
+      },
+      "choice-border": {
+        "role": "primary",
+        "displayName": "Choice Border",
+        "tonalRamp": [
+          "oklch(15% 0.0563 188.06)",
+          "oklch(26% 0.0563 188.06)",
+          "oklch(38% 0.0563 188.06)",
+          "oklch(49% 0.0563 188.06)",
+          "oklch(61% 0.0563 188.06)",
+          "oklch(72% 0.0563 188.06)",
+          "oklch(84% 0.0563 188.06)",
+          "oklch(95% 0.0563 188.06)"
+        ]
+      },
+      "choice-active": {
+        "role": "primary",
+        "displayName": "Choice Active",
+        "tonalRamp": [
+          "oklch(15% 0.0584 86.53)",
+          "oklch(26% 0.0584 86.53)",
+          "oklch(38% 0.0584 86.53)",
+          "oklch(49% 0.0584 86.53)",
+          "oklch(61% 0.0584 86.53)",
+          "oklch(72% 0.0584 86.53)",
+          "oklch(84% 0.0584 86.53)",
+          "oklch(95% 0.0584 86.53)"
+        ]
+      },
+      "choice-active-ink": {
+        "role": "primary",
+        "displayName": "Choice Active Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0434 197.74)",
+          "oklch(26% 0.0434 197.74)",
+          "oklch(38% 0.0434 197.74)",
+          "oklch(49% 0.0434 197.74)",
+          "oklch(61% 0.0434 197.74)",
+          "oklch(72% 0.0434 197.74)",
+          "oklch(84% 0.0434 197.74)",
+          "oklch(95% 0.0434 197.74)"
+        ]
+      },
+      "forest-panel": {
+        "role": "primary",
+        "displayName": "Forest Panel",
+        "tonalRamp": [
+          "oklch(15% 0.0387 179.29)",
+          "oklch(26% 0.0387 179.29)",
+          "oklch(38% 0.0387 179.29)",
+          "oklch(49% 0.0387 179.29)",
+          "oklch(61% 0.0387 179.29)",
+          "oklch(72% 0.0387 179.29)",
+          "oklch(84% 0.0387 179.29)",
+          "oklch(95% 0.0387 179.29)"
+        ]
+      },
+      "game-foreground": {
+        "role": "neutral",
+        "displayName": "Game Foreground",
+        "tonalRamp": [
+          "oklch(15% 0.0073 132.41)",
+          "oklch(26% 0.0073 132.41)",
+          "oklch(38% 0.0073 132.41)",
+          "oklch(49% 0.0073 132.41)",
+          "oklch(61% 0.0073 132.41)",
+          "oklch(72% 0.0073 132.41)",
+          "oklch(84% 0.0073 132.41)",
+          "oklch(95% 0.0073 132.41)"
+        ]
+      },
+      "game-accent": {
+        "role": "primary",
+        "displayName": "Game Accent",
+        "tonalRamp": [
+          "oklch(15% 0.1150 121.14)",
+          "oklch(26% 0.1150 121.14)",
+          "oklch(38% 0.1150 121.14)",
+          "oklch(49% 0.1150 121.14)",
+          "oklch(61% 0.1150 121.14)",
+          "oklch(72% 0.1150 121.14)",
+          "oklch(84% 0.1150 121.14)",
+          "oklch(95% 0.1150 121.14)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Campus display",
+        "purpose": "Lobby title and chunky action lettering."
+      }
+    },
+    "shadows": [
+      {
+        "name": "menu-action",
+        "value": "0 7px 16px #002f3540",
+        "purpose": "Soft depth below beveled actions."
+      },
+      {
+        "name": "game-panel",
+        "value": "0 12px 40px #08241b38",
+        "purpose": "Ambient separation over outdoor imagery."
+      }
+    ],
+    "motion": [
+      {
+        "name": "menu-action",
+        "value": "transform .16s ease-out, background .16s",
+        "purpose": "Hover lift and press movement; disabled by reduced-motion CSS."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "portrait-menu",
+        "value": "650px"
+      },
+      {
+        "name": "compact-game",
+        "value": "600px"
+      },
+      {
+        "name": "tablet-menu",
+        "value": "900px"
+      }
+    ],
+    "layouts": [
+      {
+        "name": "team-slots",
+        "desktop": "Four equal columns, 18px gap, width min(1100px,100%).",
+        "phone": "At max-width 650px, two equal columns with 10px gaps and 145px preview height.",
+        "purpose": "Shared team character previews with named empty slots and textual readiness/microphone states."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Explore button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main lobby action after a character has loaded.",
+      "html": "<button class=\"ds-play\">Let\u2019s explore</button>",
+      "css": ".ds-play{font:inherit;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-play:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-play{font-family:CampusDisplay,Georgia,serif;font-weight:900;font-size:23px;min-width:235px;min-height:62px;padding:10px 26px;border:3px solid #ffe0a6;border-bottom:7px solid #bc713a;border-radius:16px 11px 17px 12px;background:#efb765;color:#263b3a;box-shadow:0 7px 16px #002f3540;transform:rotate(-2deg);transition:transform .16s ease-out,background .16s}.ds-play:hover{background:#ffd28b;transform:rotate(-2deg) translateY(-3px)}.ds-play:active{transform:translateY(3px)}.ds-play:disabled{cursor:wait;opacity:.7}"
+    },
+    {
+      "name": "How to play button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Secondary lobby action opening instructions.",
+      "html": "<button class=\"ds-secondary\">How to play</button>",
+      "css": ".ds-secondary{font:inherit;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-secondary:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-secondary{font-family:CampusDisplay,Georgia,serif;font-weight:900;font-size:23px;min-width:235px;min-height:62px;padding:10px 26px;border:3px solid #ffe0a6;border-bottom:7px solid #bc713a;border-radius:16px 11px 17px 12px;background:#efb765;color:#263b3a;box-shadow:0 7px 16px #002f3540;transform:rotate(-2deg);transition:transform .16s ease-out,background .16s}.ds-secondary:hover{background:#ffd28b;transform:rotate(-2deg) translateY(-3px)}.ds-secondary:active{transform:translateY(3px)}.ds-secondary:disabled{cursor:wait;opacity:.7}.ds-secondary{min-width:200px;min-height:48px;font-size:17px;background:#316f70;border:2px solid #75aaa0;border-bottom:5px solid #17494f;color:#f8efd4;transform:rotate(1deg)}.ds-secondary:hover{background:#408481}"
+    },
+    {
+      "name": "Character choice",
+      "kind": "button",
+      "refersTo": "character-choice",
+      "description": "Inactive numbered character selection.",
+      "html": "<button class=\"ds-choice\" aria-pressed=\"false\"><span class=\"ds-number\" style=\"--character-color:#efae62\">1</span><span>Hoodie</span></button>",
+      "css": ".ds-choice{font:inherit;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-choice:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-choice{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:60px;padding:10px 14px;background:#124d55;border:2px solid #578b86;border-bottom-width:4px;border-radius:11px;color:#d4e7db;font-size:16px;font-weight:600;transition:background .15s,transform .15s}.ds-choice:hover{background:#226870;transform:translateY(-2px)}.ds-choice[aria-pressed=true]{background:#f9e6bc;border-color:#f9e6bc;border-bottom-color:#b7935c;color:#254b4c}.ds-number{display:grid;place-items:center;width:30px;height:30px;flex-shrink:0;border-radius:50%;background:var(--character-color);color:#284d50;font-size:14px}"
+    },
+    {
+      "name": "Selected character",
+      "kind": "button",
+      "refersTo": "character-choice-active",
+      "description": "Cream-filled selected character with explicit pressed state.",
+      "html": "<button class=\"ds-choice\" aria-pressed=\"true\"><span class=\"ds-number\" style=\"--character-color:#efae62\">1</span><span>Hoodie</span></button>",
+      "css": ".ds-choice{font:inherit;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-choice:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-choice{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:60px;padding:10px 14px;background:#124d55;border:2px solid #578b86;border-bottom-width:4px;border-radius:11px;color:#d4e7db;font-size:16px;font-weight:600;transition:background .15s,transform .15s}.ds-choice:hover{background:#226870;transform:translateY(-2px)}.ds-choice[aria-pressed=true]{background:#f9e6bc;border-color:#f9e6bc;border-bottom-color:#b7935c;color:#254b4c}.ds-number{display:grid;place-items:center;width:30px;height:30px;flex-shrink:0;border-radius:50%;background:var(--character-color);color:#284d50;font-size:14px}"
+    },
+    {
+      "name": "Turn character",
+      "kind": "button",
+      "refersTo": "game-control",
+      "description": "Quiet underlined preview action; inherits the base control focus ring.",
+      "html": "<button class=\"ds-turn\">Turn character</button>",
+      "css": ".ds-turn{font:inherit;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-turn:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-turn{font-size:13px;min-height:36px;padding:5px 12px;background:transparent;border-color:transparent;color:#e0efdd;text-decoration:underline;text-underline-offset:4px;pointer-events:auto}.ds-turn:hover{background:#174c52}"
+    },
+    {
+      "name": "Campus control",
+      "kind": "button",
+      "refersTo": "game-control",
+      "description": "Compact forest-green exploration control.",
+      "html": "<button class=\"ds-control\">Controls</button>",
+      "css": ".ds-control{font:inherit;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-control:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-control:hover{background:#274c40}.ds-control:active{background:#274c40}"
+    },
+    {
+      "name": "Team invitation",
+      "kind": "custom",
+      "description": "Opaque team-code surface with warm tabular code and copy action. Example code is illustrative.",
+      "html": "<div class=\"ds-invite\"><div><span>Team code</span><strong>ABC234</strong></div><button class=\"ds-copy\">Copy invite link</button></div>",
+      "css": ".ds-copy,.ds-ready{font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-copy:hover{background:#274c40}.ds-copy:focus-visible,.ds-ready:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-copy:disabled,.ds-ready:disabled{opacity:.6;cursor:wait}.ds-invite{font-family:Inter,ui-sans-serif,system-ui,sans-serif}.ds-invite{display:flex;align-items:center;justify-content:center;gap:24px;background:#103f47;padding:14px 24px;border-radius:10px}.ds-invite span{font-size:13px;display:block;color:#d4e7db}.ds-invite strong{font-size:28px;letter-spacing:.2em;color:#efb765;font-variant-numeric:tabular-nums}@media(max-width:650px){.ds-invite{padding:12px 16px;gap:15px}.ds-invite strong{font-size:24px}.ds-invite button{font-size:12px}}"
+    },
+    {
+      "name": "Team ready state",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "Warm readiness action and green textual player readiness on an opaque teal surface; state remains explicit in text and aria-pressed.",
+      "html": "<div class=\"ds-ready-example\"><p class=\"ds-player-state\" data-ready=\"true\">Ready</p><button class=\"ds-ready\" aria-pressed=\"false\">I\u2019m ready</button></div>",
+      "css": ".ds-copy,.ds-ready{font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-copy:hover{background:#274c40}.ds-copy:focus-visible,.ds-ready:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-copy:disabled,.ds-ready:disabled{opacity:.6;cursor:wait}.ds-ready{font:inherit;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-ready:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-ready{font-family:CampusDisplay,Georgia,serif;font-weight:900;font-size:23px;min-width:235px;min-height:62px;padding:10px 26px;border:3px solid #ffe0a6;border-bottom:7px solid #bc713a;border-radius:16px 11px 17px 12px;background:#efb765;color:#263b3a;box-shadow:0 7px 16px #002f3540;transform:rotate(-2deg);transition:transform .16s ease-out,background .16s}.ds-ready:hover{background:#ffd28b;transform:rotate(-2deg) translateY(-3px)}.ds-ready:active{transform:translateY(3px)}.ds-ready:disabled{cursor:wait;opacity:.7}.ds-ready-example{font-family:Inter,ui-sans-serif,system-ui,sans-serif;display:grid;gap:16px;padding:20px;background:#103f47;border-radius:12px}.ds-player-state{margin:0;background:#103f47;padding:0 10px 16px;min-height:35px;font-size:13px;color:#f2d7a5;text-align:center}.ds-player-state[data-ready=true]{color:#b4e7aa}@media(prefers-reduced-motion:reduce){.ds-ready{transition:none}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A playful campus adventure",
+    "overview": "The approved teal game-menu reference shapes the character lobby: a low-poly landscape, a faceted podium and the actual animated Quaternius characters. Warm, chunky actions and a tilted display title give the entrance a friendly game identity.\n\nDuring exploration, the campus owns the viewport. Compact forest-green controls recede after starting and disappear in stereo.",
+    "keyCharacteristics": [
+      "Teal landscape with cream and golden peach actions.",
+      "Live character previews before the map loads.",
+      "Quiet, compact controls during exploration."
+    ],
+    "rules": [],
+    "dos": [
+      "Use the supplied character models for live previews.",
+      "Keep selection visible through both color and pressed state.",
+      "Keep exploration controls compact so the campus remains visible."
+    ],
+    "donts": [
+      "Do not carry the large lobby composition into the in-game controls.",
+      "Do not replace the character preview with unrelated decorative imagery."
+    ]
+  }
+}
