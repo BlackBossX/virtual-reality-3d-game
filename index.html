@@ -3,6 +3,7 @@
 <body class="in-lobby">
 <canvas id="world" aria-label="3D character preview and University of Kelaniya campus"></canvas>
 <main id="lobby" aria-label="Character selection">
+  <div class="lobby-social"><button id="multiplayer">Play with friends</button><button data-mic aria-pressed="false">Enable mic · M</button><p id="voice-status" role="status"></p></div>
   <div class="lobby-brand">University of Kelaniya <span>Faculty of Science</span></div>
   <div class="lobby-intro"><h1>Campus<br><span>days.</span></h1><p>A little curiosity.<br>A whole campus to explore.</p>
     <div class="menu-actions"><button id="play" class="game-button" disabled>Getting ready…</button><button id="lobby-options" class="game-button secondary">How to play</button></div>
@@ -12,8 +13,24 @@
   <div class="lobby-bottom"><span>Made for wandering.</span></div>
   <section id="lobby-info" hidden role="dialog" aria-modal="true" aria-label="How to play"><button id="close-lobby-info" class="quiet-button">Back to characters</button><h2>Your campus.<br>Your pace.</h2><p>Pick a character, then explore the Faculty of Science on foot.</p><dl><div><dt>W / S</dt><dd>Forward / backward</dd></div><div><dt>A / D</dt><dd>Step sideways</dd></div><div><dt>Arrow keys</dt><dd>Look around</dd></div><div><dt>F / C</dt><dd>First person / Cardboard</dd></div><div><dt>R / H</dt><dd>Recenter / controls</dd></div></dl><p>On your phone, enable head tracking after entering campus. Use a USB or Bluetooth keyboard to walk. Head tracking needs HTTPS and motion permission.</p></section>
 </main>
+<section id="team-setup" hidden role="dialog" aria-modal="true" aria-labelledby="team-setup-heading">
+ <div class="team-setup-content"><button id="close-team-setup" class="quiet-button">Back to characters</button><h1 id="team-setup-heading">Better with friends.</h1><p>Bring your character. Create a team or join with a code. Up to four players.</p>
+ <label for="player-name">Your name</label><input id="player-name" maxlength="24" autocomplete="nickname" placeholder="Campus explorer">
+ <button id="create-team" class="game-button">Create a team</button><div class="team-or">Already have a code?</div>
+ <form id="join-team-form"><label for="team-code-input">Team code</label><div class="join-code-row"><input id="team-code-input" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC234"><button id="join-team" type="submit">Join team</button></div></form>
+ <p id="team-setup-status" role="status" aria-live="polite">Choose your character before joining. You can enable your mic in the menu.</p></div>
+</section>
+<section id="party" hidden aria-label="Multiplayer waiting room">
+ <div class="party-top"><div><h1 id="party-heading">The whole crew, together.</h1><p id="team-count">1 / 4 players</p></div><button id="leave-team">Leave team</button></div>
+ <div class="team-invite"><div><span>Team code</span><strong id="team-room-code"></strong></div><button id="copy-code">Copy invite link</button></div>
+ <div id="team-slots" class="team-slots"></div>
+ <div class="party-controls"><button id="team-ready" class="game-button" aria-pressed="false">I’m ready</button><button data-mic aria-pressed="false">Enable mic · M</button></div>
+ <p id="party-status" role="status" aria-live="polite"></p><p id="team-voice-status" role="status"></p>
+</section>
+<aside id="game-team" hidden aria-label="Team and voice controls"><strong id="game-team-code"></strong><div><button data-mic aria-pressed="false">Enable mic · M</button><button id="leave-game-team">Leave team</button></div><p id="game-voice-status" role="status"></p></aside>
+<button id="enable-sound" hidden>Enable sound</button><div id="remote-audio" hidden></div>
 <header><div><strong>Kelaniya</strong><span>Faculty of Science · Campus walk</span></div><button id="help" aria-expanded="false">Controls <kbd>H</kbd></button></header>
 <section hidden id="panel" aria-label="Walkthrough controls"><h1>A walk through campus.</h1><p>Explore on foot. Look around with your phone, move with your keyboard.</p><div class="actions"><button id="start" disabled>Loading campus…</button><button id="cardboard" disabled>Enter Cardboard</button></div><p id="status" role="status" aria-live="polite">Preparing the campus model…</p><dl><div><dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Forward / backward</dd></div><div><dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Step left / right</dd></div><div><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Look around without sensors</dd></div><div><dt><kbd>F</kbd> / <kbd>C</kbd></dt><dd>Switch view / Cardboard</dd></div><div><dt><kbd>R</kbd> / <kbd>Home</kbd></dt><dd>Recenter head / reset position</dd></div><div><dt><kbd>Esc</kbd> / <kbd>H</kbd></dt><dd>Pause / show controls</dd></div></dl><div class="actions"><button id="motion">Enable head tracking</button><button id="change-character">Change character</button></div><p class="note">Phone motion needs HTTPS and sensor permission. Use a USB or Bluetooth keyboard. Hold your phone in landscape inside the viewer.</p></section>
-<footer><span id="view">Third person</span><span id="tracking">Keyboard look</span><span id="walking">Paused</span></footer>
+<footer><span id="view">Third person</span><span id="tracking">Keyboard look</span><span id="walking">Paused</span><span id="mic-state">Mic off</span></footer>
 <button id="exit" hidden>Exit Cardboard</button><div id="divider" hidden></div><div id="rotate" hidden>Turn your phone sideways for Cardboard.</div>
 <script type="module" src="web/main.js"></script></body></html>

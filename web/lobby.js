@@ -61,7 +61,8 @@ export function createLobby({onPlay,onOptions}){
   document.getElementById('next-character').onclick=()=>select(selected+1);
   document.getElementById('turn-character').onclick=()=>{rotation+=Math.PI/2;};
   window.addEventListener('keydown',event=>{
-    if(!visible||busy)return;
+    if(!visible||busy||!document.getElementById('team-setup').hidden||!document.getElementById('party').hidden)return;
+    if(event.target.matches('input,textarea,select'))return;
     if(!document.getElementById('lobby-info').hidden){
       if(event.code==='Escape')document.getElementById('close-lobby-info').click();
       if(event.code==='Tab'){event.preventDefault();document.getElementById('close-lobby-info').focus();}
@@ -73,7 +74,7 @@ export function createLobby({onPlay,onOptions}){
     if(event.code==='Enter'&&event.target===document.body){event.preventDefault();play.click();}
   });
   select(selected);
-  return {get visible(){return visible;},show(){visible=true;message.textContent='Choose your character. Make yourself at home.';document.body.classList.add('in-lobby');document.getElementById('lobby').hidden=false;},
+  return {get selected(){return selected;},get visible(){return visible;},hide(){visible=false;document.body.classList.remove('in-lobby');document.getElementById('lobby').hidden=true;},show(){visible=true;message.textContent='Choose your character. Make yourself at home.';document.body.classList.add('in-lobby');document.getElementById('lobby').hidden=false;},
     resize(w,h){camera.aspect=w/h;camera.position.set(0,2.5,w<650?8:7.7);camera.lookAt(0,1,0);camera.updateProjectionMatrix();stage.position.set(w<650?0:1.25,w<650?.6:.72,0);stage.scale.setScalar(w<650?.88:1);},
     render(renderer,dt){elapsed+=dt;preview?.mixer.update(dt);if(preview)preview.root.rotation.y=THREE.MathUtils.damp(preview.root.rotation.y,rotation-.28,5,dt);particles.rotation.y=Math.sin(elapsed*.08)*.05;renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight);renderer.render(scene,camera);},
     progress(text){message.textContent=text;}};

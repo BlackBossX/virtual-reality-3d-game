@@ -3,6 +3,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { movement, clampPitch } from './movement.mjs';
 import {createLobby} from './lobby.js';
 import {loadCharacter,createCharacter} from './characters.js';
+import {RoomClient} from './network.js';
+import {VoiceChat} from './voice.js';
+import {PartyUI} from './party.js';
+import {RemotePlayers} from './remote-players.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world'), scene = new THREE.Scene();
@@ -34,6 +38,8 @@ const ray=new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0), direction=new T
 const euler=new THREE.Euler(0,0,0,'YXZ'), axis=new THREE.Vector3(0,0,1);
 const correction=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5));
 const status=message=>$('status').textContent=message;
+const network=new RoomClient(),voice=new VoiceChat(network),remotePlayers=new RemotePlayers(scene);
+let spawn={x:25,y:.06,z:0},sentAt=0;
 
 let campusPromise=null;
 function loadCampus(onProgress){
@@ -50,24 +56,31 @@ function loadCampus(onProgress){
   }).catch(error=>{campusPromise=null;throw error;});
   return campusPromise;
 }
-const lobby=createLobby({onPlay:async(index,onProgress)=>{
+async function prepareCharacter(index,point,onProgress,isCurrent=()=>true){
   const [gltf]=await Promise.all([loadCharacter(index),loadCampus(onProgress)]);
+  if(!isCurrent())return;
   if(playerCharacter){avatar.remove(playerCharacter.root);playerCharacter.dispose();}
   playerCharacter=createCharacter(gltf);avatar.add(playerCharacter.root);avatar.rotation.y=Math.PI;
-  start();
+  spawn={...point};reset();pause();
+}
+const lobby=createLobby({onPlay:async(index,onProgress)=>{
+  await prepareCharacter(index,{x:25,y:.06,z:0},onProgress);start();
 },onOptions:()=>{
   $('lobby-info').hidden=false;
   [...$('lobby').children].forEach(child=>{if(child!==$('lobby-info'))child.inert=true;});
   $('close-lobby-info').focus();
 }});
+const party=new PartyUI({network,voice,lobby,prepare:prepareCharacter,onStart:room=>{remotePlayers.sync(room,network.id);start();},onLeave:()=>{pause();remotePlayers.clear();$('panel').hidden=true;}});
+network.addEventListener('room',event=>{if(event.detail.phase==='playing')remotePlayers.sync(event.detail,network.id);});
+network.addEventListener('pose',event=>remotePlayers.pose(event.detail));
 $('close-lobby-info').onclick=()=>{
   $('lobby-info').hidden=true;
   [...$('lobby').children].forEach(child=>child.inert=false);
   $('lobby-options').focus();
 };
-$('change-character').onclick=()=>{pause();$('panel').hidden=true;lobby.show();};
+$('change-character').onclick=async()=>{if(network.room)await party.leave();else{pause();$('panel').hidden=true;lobby.show();}};
 function groundAt(point){ray.set(new THREE.Vector3(point.x,point.y+1.2,point.z),down);ray.far=5;const hit=ray.intersectObjects(grounds,false)[0];return hit?hit.point.y:null;}
-function reset(){player.set(25,.06,0);const floor=groundAt(player);if(floor!==null)player.y=floor;yaw=0;pitch=0;recenter();}
+function reset(){player.set(spawn.x,spawn.y,spawn.z);const floor=groundAt(player);if(floor!==null)player.y=floor;yaw=0;pitch=0;recenter();}
 function recenter(){if(sensorSeen){const a=new THREE.Euler().setFromQuaternion(sensorQ,'YXZ');yawOffset=-a.y;}else{yaw=0;pitch=0;}}
 function orientation(event){if(event.alpha===null||event.beta===null||event.gamma===null)return;
   const angle=THREE.MathUtils.degToRad(screen.orientation?.angle??window.orientation??0);
@@ -87,9 +100,9 @@ async function enableMotion(){
 $('motion').onclick=enableMotion;
 function start(){if(!ready)return;active=true;$('panel').hidden=true;$('help').setAttribute('aria-expanded','false');$('walking').textContent='Walking';$('start').textContent='Resume walking';}
 function pause(){active=false;keys.clear();$('walking').textContent='Paused';}
-function help(){if(lobby.visible)return;const show=$('panel').hidden;$('panel').hidden=!show;$('help').setAttribute('aria-expanded',String(show));if(show)pause();}
+function help(){if(lobby.visible||party.visible||!$('team-setup').hidden)return;const show=$('panel').hidden;$('panel').hidden=!show;$('help').setAttribute('aria-expanded',String(show));if(show)pause();}
 async function toggleCardboard(){
-  if(!ready||lobby.visible)return;
+  if(!ready||lobby.visible||party.visible)return;
   cardboard=!cardboard;document.body.classList.toggle('stereo',cardboard);$('exit').hidden=!cardboard;$('divider').hidden=!cardboard;
   if(cardboard){start();enableMotion();try{await document.documentElement.requestFullscreen();}catch{}try{await screen.orientation?.lock('landscape');}catch{}}
   else{if(document.fullscreenElement)try{await document.exitFullscreen();}catch{}screen.orientation?.unlock?.();}
@@ -97,7 +110,7 @@ async function toggleCardboard(){
 }
 $('start').onclick=start;$('help').onclick=help;$('cardboard').onclick=toggleCardboard;$('exit').onclick=toggleCardboard;
 window.addEventListener('keydown',event=>{
-  if(lobby.visible)return;
+  if(lobby.visible||party.visible||!$('team-setup').hidden)return;
   if(event.target instanceof HTMLButtonElement && ['Enter','Space'].includes(event.code))return;
   if(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Home'].includes(event.code))event.preventDefault();
   if(!event.repeat){if(event.code==='KeyF'){third=!third;$('view').textContent=third?'Third person':'First person';}
@@ -115,6 +128,7 @@ function resize(){const width=innerWidth,height=innerHeight;renderer.setSize(wid
 window.addEventListener('resize',resize);resize();
 function frame(time){
   requestAnimationFrame(frame);const dt=Math.min((time-last)/1000,.05);last=time;
+  if(party.visible){party.render(renderer,dt);return;}
   if(lobby.visible){lobby.render(renderer,dt);return;}
   if(active){yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0))*dt*1.5;pitch=clampPitch(pitch+((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0))*dt*1.2);}
   if(sensorSeen){camera.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),yawOffset+yaw).multiply(sensorQ).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),pitch));}
@@ -130,6 +144,8 @@ function frame(time){
   playerCharacter?.setAnimation(moving?(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Run':'Walk'):'Idle');
   playerCharacter?.mixer.update(dt);
   avatar.position.copy(player);avatar.visible=third;
+  remotePlayers.update(dt);
+  if(network.room?.phase==='playing'&&time-sentAt>66){sentAt=time;network.send('pose',{pose:{x:player.x,y:player.y,z:player.z,yaw:avatar.rotation.y,animation:moving?(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Run':'Walk'):'Idle'}});}
   const target=player.clone().add(new THREE.Vector3(0,1.65,0));
   camera.position.copy(target);
   if(third){const offset=new THREE.Vector3(0,.45,3.8).applyQuaternion(camera.quaternion);ray.set(target,offset.clone().normalize());ray.far=offset.length();const obstruction=ray.intersectObjects(meshes,false)[0];if(obstruction)offset.setLength(Math.max(.2,obstruction.distance-.2));camera.position.add(offset);}

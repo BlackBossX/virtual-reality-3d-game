@@ -127,3 +127,7 @@ The primary lobby button has asymmetric rounded corners, a slight tilt and a hea
 ### Don'ts
 - Do not carry the large lobby composition into the in-game controls.
 - Do not replace the character preview with unrelated decorative imagery.
+
+### Multiplayer surfaces
+
+Menu social controls introduce Play with friends and explicit microphone enable/mute actions. The centered team setup dialog uses opaque forest surfaces and labeled name/code inputs. The waiting room reuses the teal/cream/peach palette: a copyable team code, four animated character slots, player readiness and microphone labels, and one warm ready action. Empty slots name their state. On phones the player slots form a two-column grid. Map team controls use an opaque compact lower-right panel; Cardboard keeps voice reachable through the M shortcut. Status and failure text stay on solid dark surfaces.

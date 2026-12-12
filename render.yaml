@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: kelaniya-campus-multiplayer
+    runtime: node
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: ALLOWED_ORIGINS
+        sync: false

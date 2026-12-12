@@ -1,0 +1,115 @@
+import {randomInt, randomUUID} from 'node:crypto';
+
+export const SPAWNS = [
+  {x:25,y:.06,z:0}, {x:31,y:.06,z:0},
+  {x:19,y:.06,z:0}, {x:37,y:.06,z:0},
+];
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const safeName = value => String(value ?? '').replace(/[\p{C}<>]/gu,'').trim().slice(0,24) || 'Explorer';
+
+export class RoomService {
+  constructor({send, maxRooms=100, loadTimeout=90000}) {
+    this.send=send; this.maxRooms=maxRooms; this.loadTimeout=loadTimeout;
+    this.rooms=new Map(); this.sessions=new Map();
+  }
+  connect(id=randomUUID()) {
+    const session={id,room:null}; this.sessions.set(id,session); return session;
+  }
+  snapshot(room) {
+    return {code:room.code,phase:room.phase,hostId:room.hostId,error:room.error,
+      players:[...room.players.values()].map(p=>({...p,spawn:SPAWNS[p.slot]}))};
+  }
+  broadcast(room,message,except) {
+    for(const id of room.players.keys())if(id!==except)this.send(id,message);
+  }
+  publish(room) { this.broadcast(room,{type:'room',room:this.snapshot(room)}); }
+  handle(session,message) {
+    const reply=data=>this.send(session.id,{type:'reply',requestId:message.requestId,...data});
+    try {
+      let room=this.rooms.get(session.room), player=room?.players.get(session.id);
+      if(message.type==='create'||message.type==='join') {
+        if(room)throw new Error('Leave your current room first.');
+        if(!Number.isInteger(message.character)||message.character<0||message.character>3)throw new Error('Choose a valid character first.');
+        if(message.type==='create') {
+          if(this.rooms.size>=this.maxRooms)throw new Error('The server is full. Try again later.');
+          let code;do {code=Array.from({length:6},()=>ALPHABET[randomInt(ALPHABET.length)]).join('');}while(this.rooms.has(code));
+          room={code,hostId:session.id,phase:'waiting',players:new Map(),timer:null,error:null};
+          this.rooms.set(code,room);
+        }else {
+          const code=String(message.code??'').trim().toUpperCase();
+          room=this.rooms.get(code);
+          if(!room)throw new Error('Room not found. Check the six-character code.');
+          if(room.phase!=='waiting')throw new Error('This team has already started. Ask them to create a new room.');
+          if(room.players.size>=4)throw new Error('This room is full. Four players maximum.');
+        }
+        const slot=SPAWNS.findIndex((_,slot)=>![...room.players.values()].some(p=>p.slot===slot));
+        player={id:session.id,name:safeName(message.name),character:message.character,slot,ready:false,loaded:false,mic:message.mic===true,
+          pose:{...SPAWNS[slot],yaw:Math.PI,animation:'Idle'}};
+        room.players.set(session.id,player);session.room=room.code;room.error=null;
+        // Membership changes invalidate earlier ready votes.
+        for(const p of room.players.values())p.ready=false;
+        reply({ok:true});this.publish(room);return;
+      }
+      if(message.type==='leave'){this.leave(session);reply({ok:true});return;}
+      if(!room||!player)throw new Error('Join a room first.');
+      if(message.type==='ready') {
+        if(room.phase!=='waiting')throw new Error('The team is already loading.');
+        player.ready=message.ready===true;room.error=null;
+        if(room.players.size>=2&&[...room.players.values()].every(p=>p.ready)) {
+          room.phase='loading';for(const p of room.players.values())p.loaded=false;
+          room.timer=setTimeout(()=>this.abortLoad(room,'A player could not finish loading. Check your connection, then ready up again.'),this.loadTimeout);
+          room.timer.unref?.();
+        }
+        this.publish(room);reply({ok:true});return;
+      }
+      if(message.type==='loaded') {
+        if(room.phase!=='loading')throw new Error('The team is not loading yet.');
+        player.loaded=true;this.finishLoad(room);this.publish(room);reply({ok:true});return;
+      }
+      if(message.type==='load-failed') {
+        if(room.phase==='loading')this.abortLoad(room,`${player.name} could not load the map. Ready up to try again.`);
+        reply({ok:true});return;
+      }
+      if(message.type==='mic') {player.mic=message.enabled===true;this.publish(room);return;}
+      if(message.type==='pose') {
+        if(room.phase!=='playing')return;
+        const p=message.pose;
+        if(!p||!['x','y','z','yaw'].every(k=>Number.isFinite(p[k])))return;
+        if(p.x < -130||p.x>100||p.y < -6||p.y>35||p.z < -115||p.z>200)return;
+        player.pose={x:p.x,y:p.y,z:p.z,yaw:p.yaw%(Math.PI*2),animation:['Idle','Walk','Run'].includes(p.animation)?p.animation:'Idle'};
+        this.broadcast(room,{type:'pose',id:session.id,pose:player.pose},session.id);return;
+      }
+      if(message.type==='signal') {
+        if(message.to===session.id||!room.players.has(message.to))return;
+        const signal=message.signal;
+        if(!signal||typeof signal!=='object'||JSON.stringify(signal).length>14000)return;
+        if(!signal.description&&!signal.candidate)return;
+        this.send(message.to,{type:'signal',from:session.id,signal});return;
+      }
+      throw new Error('Unknown room action.');
+    }catch(error){reply({ok:false,error:error.message});}
+  }
+  finishLoad(room) {
+    if(room.phase==='loading'&&room.players.size&&[...room.players.values()].every(p=>p.loaded)){
+      clearTimeout(room.timer);room.timer=null;room.phase='playing';
+    }
+  }
+  abortLoad(room,error) {
+    if(!this.rooms.has(room.code)||room.phase!=='loading')return;
+    clearTimeout(room.timer);room.timer=null;room.phase='waiting';room.error=error;
+    for(const p of room.players.values()){p.loaded=false;p.ready=false;}
+    this.publish(room);
+  }
+  leave(session) {
+    const room=this.rooms.get(session.room);session.room=null;
+    if(!room)return;
+    room.players.delete(session.id);
+    if(!room.players.size){clearTimeout(room.timer);this.rooms.delete(room.code);return;}
+    if(room.hostId===session.id)room.hostId=room.players.keys().next().value;
+    if(room.phase==='loading'&&room.players.size<2)this.abortLoad(room,'A player left. Invite a teammate before starting again.');
+    if(room.phase==='waiting')for(const p of room.players.values())p.ready=false;
+    this.finishLoad(room);this.publish(room);
+  }
+  disconnect(session) {this.leave(session);this.sessions.delete(session.id);}
+  close() {for(const room of this.rooms.values())clearTimeout(room.timer);this.rooms.clear();this.sessions.clear();}
+}

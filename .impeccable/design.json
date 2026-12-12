@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-12T21:21:56.858827+00:00",
+  "generatedAt": "2026-12-12T21:41:09.503841+00:00",
   "title": "Design System: Kelaniya Campus Walk",
   "extensions": {
     "colorMeta": {
@@ -197,6 +197,14 @@
         "name": "tablet-menu",
         "value": "900px"
       }
+    ],
+    "layouts": [
+      {
+        "name": "team-slots",
+        "desktop": "Four equal columns, 18px gap, width min(1100px,100%).",
+        "phone": "At max-width 650px, two equal columns with 10px gaps and 145px preview height.",
+        "purpose": "Shared team character previews with named empty slots and textual readiness/microphone states."
+      }
     ]
   },
   "components": [
@@ -247,6 +255,21 @@
       "description": "Compact forest-green exploration control.",
       "html": "<button class=\"ds-control\">Controls</button>",
       "css": ".ds-control{font:inherit;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-control:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-control:hover{background:#274c40}.ds-control:active{background:#274c40}"
+    },
+    {
+      "name": "Team invitation",
+      "kind": "custom",
+      "description": "Opaque team-code surface with warm tabular code and copy action. Example code is illustrative.",
+      "html": "<div class=\"ds-invite\"><div><span>Team code</span><strong>ABC234</strong></div><button class=\"ds-copy\">Copy invite link</button></div>",
+      "css": ".ds-copy,.ds-ready{font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-copy:hover{background:#274c40}.ds-copy:focus-visible,.ds-ready:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-copy:disabled,.ds-ready:disabled{opacity:.6;cursor:wait}.ds-invite{font-family:Inter,ui-sans-serif,system-ui,sans-serif}.ds-invite{display:flex;align-items:center;justify-content:center;gap:24px;background:#103f47;padding:14px 24px;border-radius:10px}.ds-invite span{font-size:13px;display:block;color:#d4e7db}.ds-invite strong{font-size:28px;letter-spacing:.2em;color:#efb765;font-variant-numeric:tabular-nums}@media(max-width:650px){.ds-invite{padding:12px 16px;gap:15px}.ds-invite strong{font-size:24px}.ds-invite button{font-size:12px}}"
+    },
+    {
+      "name": "Team ready state",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "Warm readiness action and green textual player readiness on an opaque teal surface; state remains explicit in text and aria-pressed.",
+      "html": "<div class=\"ds-ready-example\"><p class=\"ds-player-state\" data-ready=\"true\">Ready</p><button class=\"ds-ready\" aria-pressed=\"false\">I\u2019m ready</button></div>",
+      "css": ".ds-copy,.ds-ready{font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-copy:hover{background:#274c40}.ds-copy:focus-visible,.ds-ready:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-copy:disabled,.ds-ready:disabled{opacity:.6;cursor:wait}.ds-ready{font:inherit;font-family:Inter,ui-sans-serif,system-ui,sans-serif;font-size:14px;min-height:44px;border:1px solid #8ba79b;background:#16352f;color:#f6f9f4;padding:10px 16px;border-radius:6px;cursor:pointer}.ds-ready:focus-visible{outline:3px solid #d7ef97;outline-offset:4px}.ds-ready{font-family:CampusDisplay,Georgia,serif;font-weight:900;font-size:23px;min-width:235px;min-height:62px;padding:10px 26px;border:3px solid #ffe0a6;border-bottom:7px solid #bc713a;border-radius:16px 11px 17px 12px;background:#efb765;color:#263b3a;box-shadow:0 7px 16px #002f3540;transform:rotate(-2deg);transition:transform .16s ease-out,background .16s}.ds-ready:hover{background:#ffd28b;transform:rotate(-2deg) translateY(-3px)}.ds-ready:active{transform:translateY(3px)}.ds-ready:disabled{cursor:wait;opacity:.7}.ds-ready-example{font-family:Inter,ui-sans-serif,system-ui,sans-serif;display:grid;gap:16px;padding:20px;background:#103f47;border-radius:12px}.ds-player-state{margin:0;background:#103f47;padding:0 10px 16px;min-height:35px;font-size:13px;color:#f2d7a5;text-align:center}.ds-player-state[data-ready=true]{color:#b4e7aa}@media(prefers-reduced-motion:reduce){.ds-ready{transition:none}}"
     }
   ],
   "narrative": {
