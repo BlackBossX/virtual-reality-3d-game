@@ -17,3 +17,7 @@ Thumbs.db
 
 # Local modernization runtime
 **/.github/modernize/.runtime/
+
+# Web game dependencies and build output
+node_modules/
+dist/
