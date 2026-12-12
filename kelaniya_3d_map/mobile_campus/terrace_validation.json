@@ -1,0 +1,18 @@
+{
+  "field": [
+    -2.720001220703125,
+    "Main_ground_lowered_2_7m"
+  ],
+  "upper_palm_avenue": [
+    -0.019989013671875,
+    "Campus_ground_with_field_cutout"
+  ],
+  "terrace_1": -0.47000885009765625,
+  "terrace_2": -0.9199981689453125,
+  "terrace_3": -1.3700027465820312,
+  "terrace_4": -1.8199996948242188,
+  "terrace_5": -2.2699966430664062,
+  "terrace_6": -2.720001220703125,
+  "all_18_access_stair_heights": "passed",
+  "building_geometry_unchanged": true
+}

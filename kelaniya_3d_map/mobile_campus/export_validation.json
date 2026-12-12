@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "meshes": 59,
+  "draw_primitives": 90,
+  "triangles": 58378,
+  "materials": 36,
+  "embedded_images": 10,
+  "glb_bytes": 4531652,
+  "external_resources": false,
+  "phone_fps_tested": false
+}

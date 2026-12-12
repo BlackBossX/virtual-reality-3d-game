@@ -1,0 +1,1495 @@
+{
+  "campus_features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.915303529293,
+          6.973076692518774
+        ]
+      },
+      "properties": {
+        "name": "Dharmaloka Hall",
+        "description": "Main ceremonial hall used for university events, conferences and large lectures.",
+        "image": "images/dharmaloka.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91586923112158,
+          6.974103278766421
+        ]
+      },
+      "properties": {
+        "name": "Faculty of Science",
+        "description": "Main faculty building hosting science departments, laboratories and lecture halls.",
+        "image": "images/science.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91470265681085,
+          6.973507899033834
+        ]
+      },
+      "properties": {
+        "name": "Main IT Center",
+        "description": "University IT services center providing network access, labs and technical support.",
+        "image": "images/itcenter.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91544755851851,
+          6.9736961128110835
+        ]
+      },
+      "properties": {
+        "name": "B1 Building",
+        "description": "Academic building used for lectures, tutorials and departmental offices.",
+        "image": "images/b1.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91516677393105,
+          6.972134652185062
+        ]
+      },
+      "properties": {
+        "name": "A7 Building",
+        "description": "Lecture and classroom building used by multiple faculties.",
+        "image": "images/a7.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.915027783231,
+          6.97246971054209
+        ]
+      },
+      "properties": {
+        "name": "Auditorium",
+        "description": "Large auditorium used for presentations, seminars and student events.",
+        "image": "images/auditorium.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91502610650414,
+          6.97295166092243
+        ]
+      },
+      "properties": {
+        "name": "A11 Building",
+        "description": "Academic building used for classrooms and faculty offices.",
+        "image": "images/a11.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91484554890611,
+          6.972788977956715
+        ]
+      },
+      "properties": {
+        "name": "A8 Building",
+        "description": "Lecture hall complex supporting multiple academic departments.",
+        "image": "images/a8.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91479189056622,
+          6.97300364173455
+        ]
+      },
+      "properties": {
+        "name": "A10 Building",
+        "description": "Teaching building used for academic lectures and research activities.",
+        "image": "images/a10.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91467263553375,
+          6.973187061113876
+        ]
+      },
+      "properties": {
+        "name": "Base Canteen",
+        "description": "Main student dining area providing meals, snacks and beverages.",
+        "image": "images/basecanteen.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91559788329414,
+          6.97273234902579
+        ]
+      },
+      "properties": {
+        "name": "Pavilion",
+        "description": "Sports pavilion supporting university athletic activities and events.",
+        "image": "images/pavilion.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91597478207962,
+          6.97320298077967
+        ]
+      },
+      "properties": {
+        "name": "Main Ground",
+        "description": "Main sports ground used for cricket, athletics and university events.",
+        "image": "images/mainground.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91532665540757,
+          6.974742855432879
+        ]
+      },
+      "properties": {
+        "name": "Library",
+        "description": "Central university library containing books, research journals and study areas.",
+        "image": "images/library.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91585828702277,
+          6.9725752020602
+        ]
+      },
+      "properties": {
+        "name": "A4 Building",
+        "description": "Lecture and classroom facility supporting multiple departments.",
+        "image": "images/a4.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91548386390708,
+          6.972447796588146
+        ]
+      },
+      "properties": {
+        "name": "A5 Building",
+        "description": "Academic block used for lectures, tutorials and student activities.",
+        "image": "images/a5.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.9158113469415,
+          6.975397088510519
+        ]
+      },
+      "properties": {
+        "name": "Admin Building",
+        "description": "Administrative center handling university management and student services.",
+        "image": "images/admin.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91550584219374,
+          6.975511005172891
+        ]
+      },
+      "properties": {
+        "name": "Staff Canteen",
+        "description": "Dining facility dedicated for university staff and faculty members.",
+        "image": "images/staffcanteen.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91482311414893,
+          6.976407627259203
+        ]
+      },
+      "properties": {
+        "name": "Medical Center",
+        "description": "Campus medical facility providing healthcare and emergency support.",
+        "image": "images/medical.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91574174605546,
+          6.973498426591107
+        ]
+      },
+      "properties": {
+        "name": "Thal Weta",
+        "description": "Popular outdoor relaxation area where students gather and socialize.",
+        "image": "images/thalweta.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91495312976105,
+          6.973404078815975
+        ]
+      },
+      "properties": {
+        "name": "New Building",
+        "description": "New academic building currently under development at the university campus.",
+        "image": "images/newbuilding.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.91571837118545,
+          6.976108765387394
+        ]
+      },
+      "properties": {
+        "name": "Hilton Canteen",
+        "description": "Dining facility dedicated for university faculty members.",
+        "image": "images/hiltoncanteen.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.9159002174718,
+          6.974714744865679
+        ]
+      },
+      "properties": {
+        "name": "Milk Bar",
+        "description": "Popular campus milk bar offering drinks, snacks and quick refreshments for students.",
+        "image": "images/milkbar.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.9158092516551,
+          6.97422931600282
+        ]
+      },
+      "properties": {
+        "name": "IT - Help Desk",
+        "description": "Technical support center for IT-related issues and assistance.",
+        "image": "images/ithelpdesk.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          79.915123499929,
+          6.9727358834261395
+        ]
+      },
+      "properties": {
+        "name": "A11-Washrooms",
+        "description": "Public washroom facilities available for students and visitors.",
+        "image": "images/washroom.jpg"
+      }
+    }
+  ],
+  "buildings": [
+    {
+      "sourceId": "campus-block",
+      "layerId": "campus-block-layer",
+      "color": "#b9a887",
+      "height": 6.3,
+      "opacity": 1.0,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.9159200489521,
+              6.974298567272157
+            ],
+            [
+              79.91595223546028,
+              6.974149474492976
+            ],
+            [
+              79.91586104035378,
+              6.974129507216702
+            ],
+            [
+              79.91596928208733,
+              6.9736822299253305
+            ],
+            [
+              79.91500541567802,
+              6.973473234139803
+            ],
+            [
+              79.91495445379674,
+              6.9737021976706615
+            ],
+            [
+              79.91465270519257,
+              6.973636969699427
+            ],
+            [
+              79.91461649537086,
+              6.973802036384541
+            ],
+            [
+              79.91568133234978,
+              6.974034993300833
+            ],
+            [
+              79.91563707599103,
+              6.974236001746931
+            ],
+            [
+              79.9159200489521,
+              6.974298567272157
+            ]
+          ],
+          [
+            [
+              79.91572290658951,
+              6.973879244975365
+            ],
+            [
+              79.91512075066566,
+              6.9737421331587655
+            ],
+            [
+              79.91514086723328,
+              6.973656937446705
+            ],
+            [
+              79.9157430215712,
+              6.973794049288216
+            ],
+            [
+              79.91572290658951,
+              6.973879244975365
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "b1-building",
+      "layerId": "b1-3D",
+      "color": "#b9a887",
+      "height": 6.2,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91542518138885,
+              6.974198728664106
+            ],
+            [
+              79.91545468568802,
+              6.9740749287605865
+            ],
+            [
+              79.91511270403862,
+              6.9739963890198595
+            ],
+            [
+              79.91508319973946,
+              6.974118857762349
+            ],
+            [
+              79.91542518138885,
+              6.974198728664106
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "A7",
+      "layerId": "A7-3D",
+      "color": "#00529b",
+      "height": 9.3,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91533398628235,
+              6.972196627285471
+            ],
+            [
+              79.91536885499954,
+              6.972068833289967
+            ],
+            [
+              79.91505101323128,
+              6.971984968461456
+            ],
+            [
+              79.91504296660423,
+              6.972014254593759
+            ],
+            [
+              79.91500273346901,
+              6.972003605091317
+            ],
+            [
+              79.91497725248337,
+              6.972096788229464
+            ],
+            [
+              79.91502150893211,
+              6.972108768917295
+            ],
+            [
+              79.91501078009605,
+              6.9721513669160515
+            ],
+            [
+              79.91513147950172,
+              6.972183315412565
+            ],
+            [
+              79.91514086723328,
+              6.972144710979009
+            ],
+            [
+              79.91533398628235,
+              6.972196627285471
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "hilton-canteen",
+      "layerId": "hilton-canteen-3D",
+      "color": "#ff6b6b",
+      "height": 12,
+      "opacity": 0.9,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.9157939851284,
+              6.976139587389724
+            ],
+            [
+              79.91583958268166,
+              6.976074359757973
+            ],
+            [
+              79.91576179862022,
+              6.976021112704885
+            ],
+            [
+              79.915811419487,
+              6.975950560350256
+            ],
+            [
+              79.91578057408333,
+              6.975929261524129
+            ],
+            [
+              79.91580739617348,
+              6.9758906573993045
+            ],
+            [
+              79.9157389998436,
+              6.975844066209902
+            ],
+            [
+              79.91570815443993,
+              6.975887995045738
+            ],
+            [
+              79.91569742560387,
+              6.975880007984998
+            ],
+            [
+              79.91567865014076,
+              6.975906631520303
+            ],
+            [
+              79.91565719246864,
+              6.975893319752828
+            ],
+            [
+              79.91557002067566,
+              6.976018450352086
+            ],
+            [
+              79.9156679213947,
+              6.976086340344082
+            ],
+            [
+              79.9157027900219,
+              6.976037086821464
+            ],
+            [
+              79.91575375199318,
+              6.976071697405459
+            ],
+            [
+              79.91573497653008,
+              6.976098320929879
+            ],
+            [
+              79.9157939851284,
+              6.976139587389724
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "A5",
+      "layerId": "A5-3D",
+      "color": "#c5c1ba",
+      "height": 6.2,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91574302315712,
+              6.972509456189911
+            ],
+            [
+              79.91577789187431,
+              6.972368350412083
+            ],
+            [
+              79.91537287831306,
+              6.972268511392642
+            ],
+            [
+              79.91534873843193,
+              6.972364356851699
+            ],
+            [
+              79.91532057523727,
+              6.972357700917698
+            ],
+            [
+              79.91533666849136,
+              6.9722964663202305
+            ],
+            [
+              79.91528302431107,
+              6.972284485637189
+            ],
+            [
+              79.91525620222092,
+              6.972389649400142
+            ],
+            [
+              79.91530850529671,
+              6.9724029612671785
+            ],
+            [
+              79.91531252861023,
+              6.972388318213419
+            ],
+            [
+              79.9153420329094,
+              6.972394974146994
+            ],
+            [
+              79.91533935070038,
+              6.972408286013888
+            ],
+            [
+              79.91574302315712,
+              6.972509456189911
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "A4",
+      "layerId": "A4-3D",
+      "color": "#a5a673",
+      "height": 9.3,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91582617163658,
+              6.97253474873051
+            ],
+            [
+              79.91583690047264,
+              6.972496144325902
+            ],
+            [
+              79.9158838391304,
+              6.972508125003543
+            ],
+            [
+              79.91589456796646,
+              6.9724655270372295
+            ],
+            [
+              79.91604745388031,
+              6.972504131444367
+            ],
+            [
+              79.91607293486595,
+              6.972405623640526
+            ],
+            [
+              79.91581007838249,
+              6.97233773311504
+            ],
+            [
+              79.91576313972473,
+              6.972518774494503
+            ],
+            [
+              79.91582617163658,
+              6.97253474873051
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "pavilion",
+      "layerId": "pavilion-3D",
+      "color": "#bec3c1",
+      "height": 6.2,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91560757160187,
+              6.972843583852892
+            ],
+            [
+              79.91562902927399,
+              6.972738420191831
+            ],
+            [
+              79.91566255688667,
+              6.972679848015957
+            ],
+            [
+              79.9157403409481,
+              6.972606632785798
+            ],
+            [
+              79.91567596793175,
+              6.972533417544199
+            ],
+            [
+              79.91560086607933,
+              6.972615951088457
+            ],
+            [
+              79.91554588079453,
+              6.972718452405431
+            ],
+            [
+              79.91552174091339,
+              6.972832934369308
+            ],
+            [
+              79.91560757160187,
+              6.972843583852892
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "dharmaloka",
+      "layerId": "dharmaloka-3D",
+      "color": "#aeb5b9",
+      "height": 6.2,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91532996296883,
+              6.973268231813734
+            ],
+            [
+              79.91546675562859,
+              6.972662542598954
+            ],
+            [
+              79.91525486111641,
+              6.972618613460611
+            ],
+            [
+              79.91512075066566,
+              6.973220309179112
+            ],
+            [
+              79.91532996296883,
+              6.973268231813734
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "auditorium",
+      "layerId": "auditorium-3D",
+      "color": "#e1a860",
+      "height": 9.3,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91508454084396,
+              6.972458871104635
+            ],
+            [
+              79.91516098380089,
+              6.972352376170392
+            ],
+            [
+              79.91515561938286,
+              6.9722272445917355
+            ],
+            [
+              79.91500541567802,
+              6.97224321883769
+            ],
+            [
+              79.91493701934814,
+              6.972225913404543
+            ],
+            [
+              79.91490617394447,
+              6.972363025664919
+            ],
+            [
+              79.9149638414383,
+              6.972376337533272
+            ],
+            [
+              79.91508454084396,
+              6.972458871104635
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "A11",
+      "layerId": "A11-3D",
+      "color": "#e1d7c0",
+      "height": 6.2,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91504967212677,
+              6.973145762848844
+            ],
+            [
+              79.9151623249054,
+              6.972634587693207
+            ],
+            [
+              79.91502285003662,
+              6.972605301599685
+            ],
+            [
+              79.9149115383625,
+              6.973116476787283
+            ],
+            [
+              79.91504967212677,
+              6.973145762848844
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "A8",
+      "layerId": "A8-3D",
+      "color": "#a26e79",
+      "height": 14,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91489142179489,
+              6.972800985917075
+            ],
+            [
+              79.91492763161659,
+              6.972631925321153
+            ],
+            [
+              79.91481363773346,
+              6.97260796397191
+            ],
+            [
+              79.91477876901627,
+              6.972778355762102
+            ],
+            [
+              79.91489142179489,
+              6.972800985917075
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "A10",
+      "layerId": "A10-3D",
+      "color": "#118ab2",
+      "height": 3.1,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91482436656952,
+              6.973076541245845
+            ],
+            [
+              79.91485387086868,
+              6.972950078675467
+            ],
+            [
+              79.91478011012077,
+              6.972932773268454
+            ],
+            [
+              79.91477206349373,
+              6.97296871526693
+            ],
+            [
+              79.91467282176018,
+              6.972946085120071
+            ],
+            [
+              79.91465136408806,
+              6.973036605700997
+            ],
+            [
+              79.91482436656952,
+              6.973076541245845
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "base-canteen",
+      "layerId": "base-canteen-3D",
+      "color": "#b2ada4",
+      "height": 3,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91474658250809,
+              6.973281543655801
+            ],
+            [
+              79.91476401686668,
+              6.973139106925927
+            ],
+            [
+              79.91461113095284,
+              6.973120470341243
+            ],
+            [
+              79.91459369659424,
+              6.973262907076787
+            ],
+            [
+              79.91474658250809,
+              6.973281543655801
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "new-building",
+      "layerId": "new-building-3D",
+      "color": "#668cc7",
+      "height": 20,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.9149987105549,
+              6.973341446940495
+            ],
+            [
+              79.91500943899155,
+              6.9732908619450455
+            ],
+            [
+              79.91494506597519,
+              6.973277550103219
+            ],
+            [
+              79.91493433713913,
+              6.973328135100104
+            ],
+            [
+              79.91499871015549,
+              6.973341446940495
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "ict-center",
+      "layerId": "ict-center-3D",
+      "color": "#a5876b",
+      "height": 6.2,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91473719477654,
+              6.973598365385655
+            ],
+            [
+              79.91480425000191,
+              6.973338784572434
+            ],
+            [
+              79.91469696164131,
+              6.973312160891155
+            ],
+            [
+              79.91463124752045,
+              6.973571741719127
+            ],
+            [
+              79.91473719477654,
+              6.973598365385655
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "library",
+      "layerId": "library-3D",
+      "color": "#8ecae6",
+      "height": 3,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91529509425163,
+              6.975382147595795
+            ],
+            [
+              79.91553381085396,
+              6.974314541447455
+            ],
+            [
+              79.91532191634178,
+              6.974267950101279
+            ],
+            [
+              79.91508319973946,
+              6.97533555635583
+            ],
+            [
+              79.91529509425163,
+              6.975382147595795
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "library-extension",
+      "layerId": "library-extension-3D",
+      "color": "#8ecae6",
+      "height": 6.2,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91521060466766,
+              6.974559478734022
+            ],
+            [
+              79.91525486111641,
+              6.974519543315608
+            ],
+            [
+              79.91529107093811,
+              6.974343827434126
+            ],
+            [
+              79.91526022553444,
+              6.974302568016042
+            ],
+            [
+              79.91519585251808,
+              6.974283924277643
+            ],
+            [
+              79.91513013839722,
+              6.974310547903684
+            ],
+            [
+              79.91508722305298,
+              6.974492919701447
+            ],
+            [
+              79.91511404514313,
+              6.974538179844615
+            ],
+            [
+              79.91521060466766,
+              6.974559478734022
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "library-block1",
+      "layerId": "library-block1-3D",
+      "color": "#8ecae6",
+      "height": 6.2,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91518780589104,
+              6.974736525714675
+            ],
+            [
+              79.91522401571274,
+              6.974575452900453
+            ],
+            [
+              79.91512343287468,
+              6.97455415401177
+            ],
+            [
+              79.91508722305298,
+              6.974713895653195
+            ],
+            [
+              79.91518780589104,
+              6.974736525714675
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "library-block2",
+      "layerId": "library-block2-3D",
+      "color": "#8ecae6",
+      "height": 3.1,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91509661078453,
+              6.975221075003631
+            ],
+            [
+              79.91512879729271,
+              6.975089288296104
+            ],
+            [
+              79.91504967212677,
+              6.975070651789011
+            ],
+            [
+              79.9150188267231,
+              6.975204238501796
+            ],
+            [
+              79.91509661078453,
+              6.975221075003631
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "admin-building",
+      "layerId": "admin-building-3D",
+      "color": "#a3a5a2",
+      "height": 6.2,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                79.91580069065094,
+                6.975540557777052
+              ],
+              [
+                79.91587579250336,
+                6.975237049147481
+              ],
+              [
+                79.91557002067566,
+                6.975161171959357
+              ],
+              [
+                79.91549357771873,
+                6.975464680638112
+              ],
+              [
+                79.91580069065094,
+                6.975540557777052
+              ]
+            ]
+          ],
+          [
+            [
+              [
+                79.91572290658951,
+                6.975414095871969
+              ],
+              [
+                79.91562768816948,
+                6.975391465843245
+              ],
+              [
+                79.91565182805061,
+                6.975291627468181
+              ],
+              [
+                79.91574704647064,
+                6.975314257501722
+              ],
+              [
+                79.91572290658951,
+                6.975414095871969
+              ]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "medical-center",
+      "layerId": "medical-center-3D",
+      "color": "#2a9d8f",
+      "height": 3.1,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91483107209206,
+              6.976409816053064
+            ],
+            [
+              79.9149826169014,
+              6.976238094408217
+            ],
+            [
+              79.91488605737686,
+              6.976154230326216
+            ],
+            [
+              79.9148739874363,
+              6.976166210910279
+            ],
+            [
+              79.91490751504898,
+              6.976195496781145
+            ],
+            [
+              79.91486325860023,
+              6.976246081462861
+            ],
+            [
+              79.91480156779289,
+              6.976191503253403
+            ],
+            [
+              79.91470500826836,
+              6.976300659665952
+            ],
+            [
+              79.91483107209206,
+              6.976409816053064
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "sourceId": "milk-bar",
+      "layerId": "milk-bar-3D",
+      "color": "#9ca3af",
+      "height": 2,
+      "opacity": 0.95,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              79.91589737631756,
+              6.974699287597076
+            ],
+            [
+              79.91591106566432,
+              6.97470217582493
+            ],
+            [
+              79.91591565267998,
+              6.974681070078574
+            ],
+            [
+              79.91590187239547,
+              6.97468091296027
+            ],
+            [
+              79.91589737631756,
+              6.974699287597076
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "palm_coords": [
+    [
+      79.91553147724011,
+      6.973426564810481
+    ],
+    [
+      79.9156402782645,
+      6.97345208936629
+    ],
+    [
+      79.91577620417104,
+      6.973467997697014
+    ],
+    [
+      79.91590816353846,
+      6.973511185887318
+    ],
+    [
+      79.91602544519532,
+      6.973528684585901
+    ],
+    [
+      79.91600631509101,
+      6.973645042448311
+    ],
+    [
+      79.91594369075256,
+      6.97362327294158
+    ],
+    [
+      79.91584527731538,
+      6.973594032916182
+    ],
+    [
+      79.91572690378524,
+      6.973563451195801
+    ],
+    [
+      79.91562120942604,
+      6.973543950372573
+    ],
+    [
+      79.91551161091513,
+      6.9735109965032365
+    ]
+  ],
+  "green_ground": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                79.91554353804496,
+                6.973255947956786
+              ],
+              [
+                79.91572,
+                6.97333
+              ],
+              [
+                79.9159,
+                6.97336
+              ],
+              [
+                79.91605,
+                6.97335
+              ],
+              [
+                79.91613566465058,
+                6.973380317533278
+              ],
+              [
+                79.91625,
+                6.9732
+              ],
+              [
+                79.9163761529307,
+                6.972774517026848
+              ],
+              [
+                79.91615,
+                6.97265
+              ],
+              [
+                79.9158486954424,
+                6.97261604590417
+              ],
+              [
+                79.9157,
+                6.9727
+              ],
+              [
+                79.91566075082012,
+                6.972826672068153
+              ],
+              [
+                79.9156,
+                6.973
+              ],
+              [
+                79.91554960077471,
+                6.97308945314949
+              ],
+              [
+                79.91552,
+                6.97318
+              ],
+              [
+                79.91554353804496,
+                6.973255947956786
+              ]
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}
