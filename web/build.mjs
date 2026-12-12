@@ -8,7 +8,8 @@ await cp('node_modules/three/examples/jsm','dist/vendor/addons',{recursive:true}
 await mkdir('dist/kelaniya_3d_map/mobile_campus',{recursive:true});
 await cp('kelaniya_3d_map/mobile_campus/kelaniya_science_mobile.glb','dist/kelaniya_3d_map/mobile_campus/kelaniya_science_mobile.glb');
 await writeFile('dist/index.html',(await readFile('index.html','utf8')).replaceAll('./node_modules/three/build/','./vendor/build/').replaceAll('./node_modules/three/examples/jsm/','./vendor/addons/'));
-const multiplayerServerUrl=process.env.MULTIPLAYER_SERVER_URL||'';
+const multiplayerServerUrl=(process.env.MULTIPLAYER_SERVER_URL||'').trim();
 if(multiplayerServerUrl){const url=new URL(multiplayerServerUrl);if(!['https:','wss:','http:','ws:'].includes(url.protocol))throw new Error('Invalid MULTIPLAYER_SERVER_URL');}
 await writeFile('dist/web/runtime-config.json',JSON.stringify({multiplayerServerUrl}));
 console.log('Static game built in dist/');
+console.log(multiplayerServerUrl?'Multiplayer server endpoint configured.':'No external multiplayer endpoint: using same-origin Node server. On Vercel, set MULTIPLAYER_SERVER_URL and rebuild.');
