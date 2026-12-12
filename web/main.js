@@ -1,0 +1,118 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { movement, clampPitch } from './movement.mjs';
+
+const $ = id => document.getElementById(id);
+const canvas = $('world'), scene = new THREE.Scene();
+scene.background = new THREE.Color('#b4d4dc');
+scene.fog = new THREE.Fog('#b4d4dc', 180, 500);
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'}); }
+catch { $('status').textContent = 'WebGL could not start. Try a browser with hardware acceleration enabled.'; throw new Error('WebGL unavailable'); }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+scene.add(new THREE.HemisphereLight(0xe2f4ff, 0x727c4d, 2.3));
+const sun = new THREE.DirectionalLight(0xfff0d5, 2.7); sun.position.set(-60,120,40); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(72, 1, .08, 650);
+const stereo = new THREE.StereoCamera(); stereo.eyeSep = .064;
+const player = new THREE.Vector3(25, .06, 0);
+const avatar = new THREE.Group(); scene.add(avatar);
+const shirt = new THREE.MeshStandardMaterial({color:0x96412f,roughness:.85});
+const trousers = new THREE.MeshStandardMaterial({color:0x253d40});
+function body(geometry, material, y, x=0) {const mesh = new THREE.Mesh(geometry,material);mesh.position.set(x,y,0);avatar.add(mesh);return mesh;}
+body(new THREE.CapsuleGeometry(.22,.48,4,8),shirt,1.05);
+body(new THREE.SphereGeometry(.17,12,8),new THREE.MeshStandardMaterial({color:0xba845f}),1.65);
+const legs = [-.12,.12].map(x=>body(new THREE.CapsuleGeometry(.09,.49,4,8),trousers,.39,x));
+[-.32,.32].forEach(x=>body(new THREE.CapsuleGeometry(.07,.42,4,8),shirt,1.04,x));
+let ready=false, active=false, third=true, cardboard=false, yaw=0, pitch=0;
+let sensorOn=false, sensorSeen=false, sensorQ=new THREE.Quaternion(), yawOffset=0;
+let last=performance.now(), walkTime=0, bounds;
+const keys=new Set(), meshes=[], grounds=[];
+const ray=new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0), direction=new THREE.Vector3();
+const euler=new THREE.Euler(0,0,0,'YXZ'), axis=new THREE.Vector3(0,0,1);
+const correction=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5));
+const status=message=>$('status').textContent=message;
+
+new GLTFLoader().load('./kelaniya_3d_map/mobile_campus/kelaniya_science_mobile.glb',gltf=>{
+  scene.add(gltf.scene);gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse(object=>{if(!object.isMesh)return;meshes.push(object);if(/ground|paths|promenade|stairs|side_banks/i.test(object.name))grounds.push(object);});
+  bounds=new THREE.Box3().setFromObject(gltf.scene);
+  const floor=groundAt(player);if(floor!==null)player.y=floor;
+  ready=true;$('start').disabled=false;$('cardboard').disabled=false;$('start').textContent='Start walking';
+  status('Campus ready. Start walking or enter Cardboard.');
+},event=>{if(event.total)status(`Loading campus · ${Math.round(event.loaded/event.total*100)}%`);},()=>{
+  status('The campus model could not load. Check the model path and reload the page.');
+  $('start').textContent='Reload campus';$('start').disabled=false;$('start').onclick=()=>location.reload();
+});
+function groundAt(point){ray.set(new THREE.Vector3(point.x,point.y+1.2,point.z),down);ray.far=5;const hit=ray.intersectObjects(grounds,false)[0];return hit?hit.point.y:null;}
+function reset(){player.set(25,.06,0);const floor=groundAt(player);if(floor!==null)player.y=floor;yaw=0;pitch=0;recenter();}
+function recenter(){if(sensorSeen){const a=new THREE.Euler().setFromQuaternion(sensorQ,'YXZ');yawOffset=-a.y;}else{yaw=0;pitch=0;}}
+function orientation(event){if(event.alpha===null||event.beta===null||event.gamma===null)return;
+  const angle=THREE.MathUtils.degToRad(screen.orientation?.angle??window.orientation??0);
+  sensorQ.setFromEuler(euler.set(THREE.MathUtils.degToRad(event.beta),THREE.MathUtils.degToRad(event.alpha),-THREE.MathUtils.degToRad(event.gamma),'YXZ'));
+  sensorQ.multiply(correction).multiply(new THREE.Quaternion().setFromAxisAngle(axis,-angle));
+  if(!sensorSeen){sensorSeen=true;recenter();} $('tracking').textContent='Head tracking';
+}
+async function enableMotion(){
+  if(!window.isSecureContext){status('Head tracking needs HTTPS. Open a secure phone URL; keyboard look is available now.');return;}
+  if(!window.DeviceOrientationEvent){status('Motion sensors are unavailable. Use the arrow keys to look around.');return;}
+  try{if(typeof DeviceOrientationEvent.requestPermission==='function' && await DeviceOrientationEvent.requestPermission()!=='granted'){status('Motion permission was denied. Enable it in browser settings or use arrow keys.');return;}
+    if(!sensorOn){window.addEventListener('deviceorientation',orientation);sensorOn=true;}
+    status('Waiting for phone motion. Hold the phone in viewing position, then press R to recenter.');
+    setTimeout(()=>{if(!sensorSeen)status('No sensor data received. Check browser motion permissions; arrow keys still work.');},4000);
+  }catch{status('Head tracking could not start. Check motion permissions and try again.');}
+}
+$('motion').onclick=enableMotion;
+function start(){if(!ready)return;active=true;$('panel').hidden=true;$('help').setAttribute('aria-expanded','false');$('walking').textContent='Walking';$('start').textContent='Resume walking';}
+function pause(){active=false;keys.clear();$('walking').textContent='Paused';}
+function help(){const show=$('panel').hidden;$('panel').hidden=!show;$('help').setAttribute('aria-expanded',String(show));if(show)pause();}
+async function toggleCardboard(){
+  if(!ready)return;
+  cardboard=!cardboard;document.body.classList.toggle('stereo',cardboard);$('exit').hidden=!cardboard;$('divider').hidden=!cardboard;
+  if(cardboard){start();enableMotion();try{await document.documentElement.requestFullscreen();}catch{}try{await screen.orientation?.lock('landscape');}catch{}}
+  else{if(document.fullscreenElement)try{await document.exitFullscreen();}catch{}screen.orientation?.unlock?.();}
+  resize();
+}
+$('start').onclick=start;$('help').onclick=help;$('cardboard').onclick=toggleCardboard;$('exit').onclick=toggleCardboard;
+window.addEventListener('keydown',event=>{
+  if(event.target instanceof HTMLButtonElement && ['Enter','Space'].includes(event.code))return;
+  if(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Home'].includes(event.code))event.preventDefault();
+  if(!event.repeat){if(event.code==='KeyF'){third=!third;$('view').textContent=third?'Third person':'First person';}
+    if(event.code==='KeyC')toggleCardboard();if(event.code==='KeyR')recenter();if(event.code==='Home')reset();if(event.code==='KeyH')help();
+    if(event.code==='Escape'){pause();if(cardboard){cardboard=false;document.body.classList.remove('stereo');$('exit').hidden=true;$('divider').hidden=true;resize();}$('panel').hidden=false;$('help').setAttribute('aria-expanded','true');}}
+  keys.add(event.code);
+});
+window.addEventListener('keyup',event=>keys.delete(event.code));
+window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+let pointer=null;
+canvas.addEventListener('pointerdown',event=>{if(active&&!sensorSeen){pointer={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);}});
+canvas.addEventListener('pointermove',event=>{if(pointer){yaw-=(event.clientX-pointer.x)*.004;pitch=clampPitch(pitch-(event.clientY-pointer.y)*.004);pointer={x:event.clientX,y:event.clientY};}});
+canvas.addEventListener('pointerup',()=>pointer=null);canvas.addEventListener('pointercancel',()=>pointer=null);
+function resize(){const width=innerWidth,height=innerHeight;renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();$('rotate').hidden=!(cardboard&&height>width);}
+window.addEventListener('resize',resize);resize();
+function frame(time){
+  requestAnimationFrame(frame);const dt=Math.min((time-last)/1000,.05);last=time;
+  if(active){yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0))*dt*1.5;pitch=clampPitch(pitch+((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0))*dt*1.2);}
+  if(sensorSeen){camera.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),yawOffset+yaw).multiply(sensorQ).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),pitch));}
+  else camera.quaternion.setFromEuler(euler.set(pitch,yaw,0,'YXZ'));
+  camera.getWorldDirection(direction);const heading=Math.atan2(-direction.x,-direction.z);
+  let moving=false;
+  if(active&&ready){const step=movement(Number(keys.has('KeyW'))-Number(keys.has('KeyS')),Number(keys.has('KeyD'))-Number(keys.has('KeyA')),heading,keys.has('ShiftLeft')||keys.has('ShiftRight')?4.2:2.3,dt);
+    const next=player.clone().add(new THREE.Vector3(step.x,0,step.z));const distance=Math.hypot(step.x,step.z);
+    if(distance>0){ray.set(player.clone().add(new THREE.Vector3(0,.85,0)),new THREE.Vector3(step.x,0,step.z).normalize());ray.far=distance+.3;
+      const blocked=ray.intersectObjects(meshes,false).length>0;const floor=groundAt(next);
+      if(!blocked&&floor!==null&&Math.abs(floor-player.y)<.5&&bounds.containsPoint(new THREE.Vector3(next.x,0,next.z))){player.copy(next);player.y=floor;moving=true;avatar.rotation.y=heading;}}
+  }
+  walkTime+=moving?dt*8:0;legs.forEach((leg,index)=>leg.rotation.x=moving?Math.sin(walkTime+index*Math.PI)*.45:0);
+  avatar.position.copy(player);avatar.visible=third;
+  const target=player.clone().add(new THREE.Vector3(0,1.65,0));
+  camera.position.copy(target);
+  if(third){const offset=new THREE.Vector3(0,.45,3.8).applyQuaternion(camera.quaternion);ray.set(target,offset.clone().normalize());ray.far=offset.length();const obstruction=ray.intersectObjects(meshes,false)[0];if(obstruction)offset.setLength(Math.max(.2,obstruction.distance-.2));camera.position.add(offset);}
+  camera.updateMatrixWorld();
+  renderer.setScissorTest(false);
+  if(cardboard){stereo.aspect=.5;stereo.update(camera);const w=innerWidth,h=innerHeight;renderer.setScissorTest(true);renderer.setScissor(0,0,w/2,h);renderer.setViewport(0,0,w/2,h);renderer.render(scene,stereo.cameraL);renderer.setScissor(w/2,0,w/2,h);renderer.setViewport(w/2,0,w/2,h);renderer.render(scene,stereo.cameraR);renderer.setScissorTest(false);}
+  else{renderer.setViewport(0,0,innerWidth,innerHeight);renderer.render(scene,camera);}
+}
+requestAnimationFrame(frame);

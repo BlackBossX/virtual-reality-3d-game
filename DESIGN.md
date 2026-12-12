@@ -1,0 +1,3 @@
+# Campus game interface
+
+Experience mode: the campus model occupies the viewport. Compact controls recede after starting and disappear in stereo. Forest-green surfaces (#16352f), pale foreground (#f6f9f4), and lime action emphasis (#d7ef97) keep the help panel readable over outdoor imagery. Georgia headings pair with system sans-serif controls. Spacing uses 12, 16, 20, 24 and 30 px; controls have at least 44 px height, 6 px radii and visible focus rings. The entry panel collapses into the Controls button. On small screens the panel scrolls within the available height. Sensor/loading/error states use a polite live status. Cardboard shows only an exit control and portrait orientation prompt.

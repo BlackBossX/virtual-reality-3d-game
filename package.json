@@ -1,0 +1,12 @@
+{
+  "name": "kelaniya-campus-walk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python3 -m http.server 5173 --bind 0.0.0.0",
+    "build": "node web/build.mjs",
+    "test": "node --test web/movement.test.mjs"
+  },
+  "dependencies": {"three": "0.187.0"}
+}
