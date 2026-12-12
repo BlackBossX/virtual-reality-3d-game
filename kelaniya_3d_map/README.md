@@ -1,5 +1,11 @@
 # Faculty of Science 3D Map — University of Kelaniya
 
+## Compact textured campus for mobile
+
+The improved science faculty subset is in [`mobile_campus`](mobile_campus/README.md). Open [`kelaniya_science_mobile.blend`](mobile_campus/kelaniya_science_mobile.blend) to edit, or use [`kelaniya_science_mobile.glb`](mobile_campus/kelaniya_science_mobile.glb) in Three.js. It includes shared facade textures, detailed palms, roof trim and campus furniture, with the surrounding city removed. The original files below remain intact. Ground levels and architectural details are simplified; see the subset README for scope and limitations.
+
+![Compact textured campus](mobile_campus/preview_aerial.jpg)
+
 Walkable 3D campus and city scene of the **Faculty of Science, University of Kelaniya (Dalugama)** built in Blender 5.3 for VR / 3D walkthrough integration.
 
 ## Previews

@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "four_ground_footprints_preserved": true,
+  "all_other_building_shells_unchanged": true,
+  "terraces_unchanged": true,
+  "field_level_unchanged": true,
+  "estimated_new_heights_verified": true,
+  "pavilion_generic_glazed_walls_removed": true,
+  "atlas_packed_and_readable": true
+}

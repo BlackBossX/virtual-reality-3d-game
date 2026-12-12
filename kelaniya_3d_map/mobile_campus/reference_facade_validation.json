@@ -1,0 +1,30 @@
+{
+  "Repo_new-building": {
+    "body_bounds_unchanged": true,
+    "reference_atlas_mapped": true,
+    "style": "Blue structural grid, white floor decks, shaded galleries"
+  },
+  "Repo_auditorium": {
+    "body_bounds_unchanged": true,
+    "reference_atlas_mapped": true,
+    "style": "Pale plaster, ochre posts, grey entry canopy, dark doors"
+  },
+  "Repo_A7": {
+    "body_bounds_unchanged": true,
+    "reference_atlas_mapped": true,
+    "style": "Blue beams and columns, ivory walls, white gallery louvers"
+  },
+  "Repo_b1-building": {
+    "body_bounds_unchanged": true,
+    "reference_atlas_mapped": true,
+    "style": "Cream columned corridors, white parapets, red downpipes"
+  },
+  "Repo_dharmaloka": {
+    "body_bounds_unchanged": true,
+    "reference_atlas_mapped": true,
+    "style": "White veranda, teak glazing, ochre upper fascia, dark low roof"
+  },
+  "other_buildings_unchanged": true,
+  "terraces_and_field_geometry_unchanged": true,
+  "atlas_packed_and_readable": true
+}
