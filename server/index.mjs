@@ -6,7 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {WebSocketServer} from 'ws';
 import {RoomService} from './rooms.mjs';
 
-export function createGameServer({root=path.resolve('dist'),allowedOrigins=[],iceServers}={}) {
+export function createGameServer({root=path.resolve('dist'),allowedOrigins=[],iceServers,dev=false}={}) {
+  const rootDir=path.resolve(root);
   const clients=new Map();
   const ice=iceServers??[{urls:'stun:stun.l.google.com:19302'}];
   if(!iceServers&&process.env.TURN_URL){
@@ -24,10 +25,10 @@ export function createGameServer({root=path.resolve('dist'),allowedOrigins=[],ic
       const relative=decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname);
       // Static root never exposes server code, Git history, or environment files.
       if(relative.split('/').some(part=>part.startsWith('.')))throw new Error('Hidden file');
-      const filename=path.resolve(root,'.'+relative);
-      if(!filename.startsWith(root+path.sep))throw new Error('Path');
+      const filename=path.resolve(rootDir,'.'+relative);
+      if(!filename.startsWith(rootDir+path.sep))throw new Error('Path');
       const info=await stat(filename);if(!info.isFile())throw new Error('File');
-      res.writeHead(200,{'Content-Type':mime[path.extname(filename)]||'application/octet-stream','Content-Length':info.size,'Cache-Control':path.extname(filename)==='.glb'?'public, max-age=3600':'no-cache'});
+      res.writeHead(200,{'Content-Type':mime[path.extname(filename)]||'application/octet-stream','Content-Length':info.size,'Cache-Control':!dev&&path.extname(filename)==='.glb'?'public, max-age=3600':'no-cache'});
       if(req.method==='HEAD')res.end();else createReadStream(filename).on('error',()=>res.destroy()).pipe(res);
     }catch{res.writeHead(404);res.end('Not found');}
   });
@@ -65,7 +66,7 @@ export function createGameServer({root=path.resolve('dist'),allowedOrigins=[],ic
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const dev=process.argv.includes('--dev');
   const allowedOrigins=(process.env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);
-  const game=createGameServer({root:path.resolve(dev?'.':'dist'),allowedOrigins});
+  const game=createGameServer({root:path.resolve(dev?'.':'dist'),allowedOrigins,dev});
   const port=Number(process.env.PORT||5173);
   game.server.listen(port,'0.0.0.0',()=>console.log(`Campus + multiplayer server: http://localhost:${port}`));
   for(const signal of ['SIGINT','SIGTERM'])process.on(signal,async()=>{await game.close();process.exit(0);});

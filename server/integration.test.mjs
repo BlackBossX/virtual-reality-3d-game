@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import {WebSocket} from 'ws';
 import {createGameServer} from './index.mjs';
 
@@ -35,4 +36,13 @@ test('WebSocket rejects unapproved cross-origin connections',async t=>{
   const game=createGameServer();await new Promise(resolve=>game.server.listen(0,'127.0.0.1',resolve));t.after(()=>game.close());
   const port=game.server.address().port;
   await assert.rejects(peer(`ws://127.0.0.1:${port}/room-websocket`,'https://unapproved.example'),/403/);
+});
+test('GLB files skip browser caching in dev mode and cache in production',async t=>{
+  const root=path.resolve('kelaniya_3d_map/mobile_campus'),glbPath='/kelaniya_science_mobile.glb';
+  const devGame=createGameServer({root,dev:true});await new Promise(resolve=>devGame.server.listen(0,'127.0.0.1',resolve));t.after(()=>devGame.close());
+  const prodGame=createGameServer({root});await new Promise(resolve=>prodGame.server.listen(0,'127.0.0.1',resolve));t.after(()=>prodGame.close());
+  const devRes=await fetch(`http://127.0.0.1:${devGame.server.address().port}${glbPath}`,{method:'HEAD'});
+  const prodRes=await fetch(`http://127.0.0.1:${prodGame.server.address().port}${glbPath}`,{method:'HEAD'});
+  assert.equal(devRes.status,200);assert.equal(devRes.headers.get('cache-control'),'no-cache');
+  assert.equal(prodRes.status,200);assert.equal(prodRes.headers.get('cache-control'),'public, max-age=3600');
 });
