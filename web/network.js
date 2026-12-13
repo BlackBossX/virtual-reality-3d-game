@@ -9,7 +9,15 @@ export class RoomClient extends EventTarget {
   async open(){
     let endpoint='';
     try{const response=await fetch('./web/runtime-config.json',{cache:'no-store'});if(response.ok)endpoint=(await response.json()).multiplayerServerUrl||'';}catch{}
-    const url=new URL(endpoint||location.origin);url.protocol=url.protocol==='https:'||url.protocol==='wss:'?'wss:':'ws:';url.pathname='/room-websocket';url.search='';url.hash='';
+    endpoint=String(endpoint).trim();
+    if(!endpoint&&location.hostname.endsWith('.vercel.app')){
+      throw new Error('Multiplayer is not configured on this deployment. Deploy the Node room server, set MULTIPLAYER_SERVER_URL in Vercel to its HTTPS URL, then redeploy.');
+    }
+    const url=new URL(endpoint||location.origin);
+    if(location.protocol==='https:'&&['http:','ws:'].includes(url.protocol)){
+      throw new Error('The room server must use HTTPS or WSS when the game uses HTTPS. Update MULTIPLAYER_SERVER_URL and redeploy.');
+    }
+    url.protocol=url.protocol==='https:'||url.protocol==='wss:'?'wss:':'ws:';url.pathname='/room-websocket';url.search='';url.hash='';
     await new Promise((resolve,reject)=>{
       const socket=new WebSocket(url);this.socket=socket;let greeted=false;
       const timeout=setTimeout(()=>{socket.close();reject(new Error('Room server did not respond. Check its URL and try again.'));},20000);

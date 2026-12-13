@@ -1,45 +1,108 @@
-# Kelaniya campus walk
+# Campus Days · University of Kelaniya
 
-Three.js outdoor walkthrough using the existing Faculty of Science campus model. Third person is the default; switch to first person at any time. A USB or Bluetooth keyboard controls walking on a phone while phone orientation controls looking around.
+A Three.js campus walkthrough of the University of Kelaniya Faculty of Science. Choose an animated character, explore in third or first person, or invite friends into a four-player room with voice chat. Phones support head tracking and side-by-side Google Cardboard viewing with a USB or Bluetooth keyboard for movement.
+
+**[Play the game](https://virtual-reality-3d-game.onrender.com/)**
+
+![Campus Days character-selection menu with the Adventurer character](docs/images/character-selection.png)
+
+*Character-selection screenshot supplied by the project owner.*
+
+## What you can do
+
+- Choose Hoodie, Adventurer, Astronaut or Punk, with an animated preview and remembered character choice.
+- Explore alone using **Let’s explore**, or create/join a team using **Play with friends**.
+- Share a six-character room code or an invite link. Rooms allow at most four players; two to four can start.
+- See teammates and their selected characters in the waiting room. Everyone must ready up before the map loads.
+- Enter campus together after everyone finishes loading, with a different starting position for each player.
+- See live teammate movement and animations. Talk in the waiting room and campus using room-wide voice chat.
+- Switch between third person, first person and Cardboard stereo without leaving the voice session.
 
 ## Run locally
 
-Requires Node.js 22+ (Node.js 24 recommended).
+Use Node.js 22 or newer; Node.js 24 is the deployment target.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open http://localhost:5173 on your computer. Choose one of the four animated characters, then click **Let’s explore**. Use the character buttons, Left/Right arrows, or number keys 1–4 to choose; Enter activates the focused button. The campus loads after you press Play. Your choice is remembered on this browser.
+Open [http://localhost:5173](http://localhost:5173). The same Node server serves the website, game assets, room connections and voice signaling. Two browser tabs can test room joining and readiness; use separate devices and HTTPS to test phone microphones and head tracking.
 
-The **How to play** menu explains the controls before entering campus. During play, open **Controls → Change character** to return to the selection screen. Character models are the supplied Quaternius GLBs in `characters/`; their idle, walk and run clips drive the preview and gameplay avatar. Weapons included in the models are hidden.
+For a production-style local run:
 
-## Phone and Cardboard
+```sh
+npm run build
+npm start
+```
 
-1. Pair a Bluetooth keyboard or connect a USB keyboard to your phone.
-2. Serve the game over a trusted HTTPS connection (for example, deploy the generated `dist` directory to static HTTPS hosting). Ordinary `http://<computer-IP>:5173` can preview the game over Wi-Fi, but phone sensors generally require HTTPS.
-3. Open the HTTPS URL on your phone. Tap **Enable head tracking** and grant motion permission if prompted.
-4. Hold the phone in landscape at your normal viewing angle. Press **R** to set the forward direction.
-5. Tap **Enter Cardboard**, then place the phone in the viewer. Fullscreen and orientation lock are requested where the browser supports them.
+## Play with friends
 
-This implements side-by-side stereo with 64 mm eye separation using Three.js StereoCamera. It does not require WebXR. Viewer-specific lens distortion, QR calibration, positional head tracking and native Cardboard SDK integration are not implemented. Actual phone sensor behavior and headset comfort require device testing. Third person orbits the camera around the avatar; first person places the camera at the avatar's eye position. Keyboard movement follows the horizontal viewing direction, so looking up does not make the player fly.
+1. Choose your character in the main menu. You can use the character buttons, Left/Right arrows or number keys **1–4**.
+2. Click **Enable mic** and allow microphone access, or continue muted. Before joining a room, microphone audio is not sent to anyone.
+3. Click **Play with friends**, enter your name, and choose **Create a team**. Friends enter the team code using **Join team**, or open the copied invite link. To change character before joining, return to the character menu.
+4. In the waiting room, check each player's character, ready state and microphone state. Voice starts connecting as teammates join. Duplicate character choices are allowed.
+5. Everyone clicks **I’m ready**. All players load the campus; play begins only when all have finished. Voice stays connected during this transition.
+6. Explore and talk. **Leave team** closes voice connections, stops microphone capture and returns to character selection. Changing character from the in-game controls also leaves the team.
+
+A new join or a departure while waiting clears previous ready votes. Players cannot join after loading has started. If loading fails or times out, the room returns to the waiting state so the team can retry.
+
+## Controls
 
 | Input | Action |
 | --- | --- |
 | W / S | Walk forward / backward |
 | A / D | Step left / right |
 | Shift | Walk faster |
-| Phone rotation | Look around |
-| Arrow keys | Look without phone sensors / adjust heading |
-| F | Toggle third person / first person |
-| C | Toggle stereo Cardboard mode |
+| Phone rotation | Look around after enabling head tracking |
+| Arrow keys | Look around without sensors / adjust heading |
+| Mouse or touch drag | Look around when sensor data is unavailable |
+| F | Switch third person / first person |
+| C | Toggle Cardboard stereo |
+| M | Enable / mute the microphone |
 | R | Recenter head direction |
-| Home | Reset player position |
-| H | Show/hide controls; showing controls pauses movement |
+| Home | Return to your assigned spawn |
+| H | Show/hide controls; opening controls pauses movement |
 | Escape | Pause and show controls |
 
-Desktop also supports dragging the scene to look around when sensor data is unavailable. Losing focus clears movement keys and pauses walking; resume from the controls panel.
+Losing focus clears movement keys and pauses walking. Resume through **Controls → Resume walking**. If the browser blocks incoming voice playback, click **Enable sound**. Use headphones to reduce feedback.
+
+## Phone and Google Cardboard
+
+1. Pair a Bluetooth keyboard or connect a USB keyboard to the phone.
+2. Open the game's **HTTPS** URL. A LAN HTTP address can show the game, but phone microphone and orientation features need a secure context outside localhost.
+3. After entering campus, enable head tracking through the controls and grant permission where requested.
+4. Hold the phone in landscape at your normal viewing angle and press **R** to recenter.
+5. Enter Cardboard mode, place the phone in the viewer, and use the keyboard to move. **F** changes viewpoint; **M** controls the microphone.
+
+The renderer uses side-by-side stereo with 64 mm eye separation. It does not require WebXR. Viewer-specific lens distortion, QR calibration, positional head tracking and native Cardboard SDK integration are not implemented. Test comfort and browser sensor behavior on the actual phone/viewer.
+
+## Hosting and cross-network voice
+
+The entire application can run on **one Render Web Service**. Vercel is optional; the existing Vercel setup hosts only the static frontend and needs a separate room server.
+
+| Render setting | Value |
+| --- | --- |
+| Root directory | Leave blank when the repository root contains `package.json` |
+| Branch | A branch containing the multiplayer implementation, currently `feature/multiplayer` |
+| Node version | `24` |
+| Build command | `npm ci && npm run build` |
+| Start command | `npm start` |
+| Health check | `/health` |
+
+Leave `MULTIPLAYER_SERVER_URL` unset when using Render for both the game and the room server. Same-origin connections do not require `ALLOWED_ORIGINS`.
+
+**Voice on different networks needs a working TURN configuration when direct connections are blocked.** The Render server handles rooms and signaling; it does not relay the audio itself. Set `TURN_URL`, `TURN_USERNAME` and `TURN_CREDENTIAL` on Render using your TURN provider's client credentials. `TURN_URL` contains only comma-separated `turn:` / `turns:` addresses—not a JavaScript snippet or ICE-server array.
+
+See **[deployment, TURN configuration and troubleshooting](docs/DEPLOYMENT.md)** for the exact setup that resolved cross-network voice, including UDP/TCP/TLS fallbacks. The project owner confirmed cross-network voice worked after correcting the `TURN_URL` format.
+
+## How it works
+
+The browser renders the GLB campus and animated characters. A Node WebSocket server owns room membership, player slots, ready votes and the loading barrier, then forwards player poses to teammates. Browsers interpolate remote avatars between updates.
+
+Voice uses a separate WebRTC audio connection to each teammate: direct when possible, otherwise through TURN. The room server forwards connection setup messages but does not receive or record voice audio. The application requests audio only, never video. Muting disables the microphone track; leaving the team stops capture.
+
+Read **[architecture and code guide](docs/ARCHITECTURE.md)** for the room state machine, movement synchronization, character animation and voice lifecycle.
 
 ## Build and verify
 
@@ -49,57 +112,14 @@ npm run build
 npm audit
 ```
 
-Upload the contents of `dist/` to static hosting. The build copies the campus GLB and Three.js locally; no CDN requests are needed at runtime. Keep the original campus model at `kelaniya_3d_map/mobile_campus/kelaniya_science_mobile.glb`.
+The static build in `dist/` includes local Three.js files, all four character GLBs and the campus GLB. No CDN is needed for those assets. Running multiplayer still requires the Node room server, whether hosted alongside this build or separately.
 
-Ground raycasts follow paths, steps and the lowered field. Forward obstacle raycasts and camera obstruction checks provide basic collision avoidance, not a complete physics capsule: narrow corners and detailed geometry need further device/play testing. There are no interiors or game objectives. Multiplayer is described below.
+Tests cover room capacity, ready/load barriers, distinct spawns, room-scoped signaling, host migration, invalid payloads, cross-origin rejection, disconnects during loading, microphone cancellation and autoplay recovery. Two browser clients were also checked through room joining, map entry and live avatar movement. Automated tests do not verify microphone audio quality or every phone/network combination.
 
-See [campus documentation](kelaniya_3d_map/README.md) for source asset descriptions and attribution.
+## Scope and assets
 
-## Multiplayer teams and voice
+Rooms are held in memory on a single server instance. Restarting the server removes rooms; there is no account system, persistent session restoration or shared room storage across server instances. Voice is room-wide rather than proximity-based.
 
-1. Choose a character in the normal menu. **Enable mic** requests audio-only permission; before joining a room your audio is not sent to anyone. You may also join muted.
-2. Click **Play with friends**, enter your name and **Create a team**, or enter an existing six-character code and **Join team**. **Copy invite link** shares a URL with the code filled in. Characters are chosen before joining; duplicate character choices are allowed.
-3. The waiting room shows up to four named, animated characters and each player's ready/microphone state. Voice connections begin here. Two to four players can start; all connected players must press **I’m ready**. Joining/leaving while waiting clears earlier ready votes.
-4. Everyone loads the campus, then the server starts the map only after all players finish. Each player has a distinct spawn near the palm avenue. Teammates' positions, facing and idle/walk/run animations update live.
-5. Voice remains connected across loading and gameplay. **M** toggles your microphone, including in Cardboard. Use **Enable sound** if browser autoplay blocks incoming voice. **Leave team** disconnects peer audio, stops microphone capture and returns to character selection. Lost server connections leave the room and show a rejoin message; there is no automatic session restoration.
+The outdoor map uses ground raycasts, obstacle rays and camera obstruction checks. These provide basic collision avoidance rather than a full physics capsule. Narrow corners, detailed geometry and performance need device testing. There are no finished interiors or game objectives.
 
-Voice is room-wide WebRTC audio, not proximity audio. Use headphones to avoid feedback. Microphone permission and phone head tracking require HTTPS outside localhost. The app never requests video or records audio. Muting disables the audio track; leaving stops it. Browser microphone permission and actual audio playback must still be tested on the target phones.
-
-### Local server
-
-Requires Node.js 22+ (Node.js 24 LTS is the deployment target).
-
-```sh
-npm ci
-npm run dev
-```
-
-The Node server now serves the game and WebSocket rooms together on port 5173. Use two browser tabs to check room creation, joining and readiness. For microphone testing use two devices over trusted HTTPS. Rooms live in memory on one server instance; a server restart removes rooms. This version does not share rooms between multiple server instances and does not persist accounts or sessions.
-
-### Deploy everything on one Node host
-
-A Node web service that supports WebSockets can serve both the frontend and room server. A Render Blueprint is included in `render.yaml`, or configure a web service manually:
-
-- Repository/branch: this repository and the branch containing these multiplayer changes.
-- Runtime: Node.js 24.
-- Build: `npm ci && npm run build`.
-- Start: `npm start`.
-- Health check: `/health`.
-- Leave `MULTIPLAYER_SERVER_URL` unset for same-origin hosting.
-
-The service must run a persistent Node process and accept WebSocket upgrades. Static hosting alone cannot run the room server.
-
-### Keep the frontend on Vercel
-
-1. Deploy the Node service above. Its HTTPS URL is the room-server address.
-2. On the Node service, set `ALLOWED_ORIGINS` to the exact Vercel game origin, for example `https://your-game.vercel.app`. Separate multiple allowed origins with commas. Preview deployments have different origins and must be listed explicitly.
-3. In Vercel's build environment, set `MULTIPLAYER_SERVER_URL` to `https://your-room-server.onrender.com`, then redeploy. Existing Vercel build/output settings remain `npm run build` and `dist`.
-4. Use the same Vercel frontend URL and backend for all players. `MULTIPLAYER_SERVER_URL` is a public endpoint, not a credential; the build writes it to `web/runtime-config.json`.
-
-### Voice connectivity across networks
-
-Default ICE configuration uses a public STUN server. Some mobile networks, routers and firewalls require a TURN relay. Configure `TURN_URL`, `TURN_USERNAME` and `TURN_CREDENTIAL` on the Node server using credentials from your TURN provider, then restart it. The server sends these **client ICE credentials** to connected browsers; they must be scoped for that use, not a provider account password or API key. Prefer short-lived relay credentials. No provider secrets belong in Vercel's public runtime config or Git. `.env.example` lists the available settings; real `.env` files are ignored. Room creation and movement can work even when a missing TURN relay prevents voice connectivity.
-
-### Verification
-
-`npm test` covers real HTTP/WebSocket room lifecycle, four-player capacity, ready/load barriers, distinct spawns, host migration, room-scoped signaling, rejected cross-origin requests, invalid payloads, disconnect-during-load, microphone cancellation and persistent autoplay recovery. These checks do not replace a two-phone audio test or a deployed HTTPS test. The server validates membership, payload sizes and pose bounds; client-side collision behavior remains as described above.
+Campus source assets and attribution are documented in [the campus README](kelaniya_3d_map/README.md). Character models are the supplied Quaternius GLBs in `characters/`; the preview and game use their idle, walk and run animations. Included weapon meshes are hidden. Display-font licensing is included in `web/fonts/LICENSE.txt`.
