@@ -59,3 +59,12 @@ test('disconnect while loading cancels the start and late loaded messages cannot
   f.act(a,'ready',{ready:true});f.act(b,'ready',{ready:true});f.act(a,'loaded');f.service.disconnect(b);
   assert.equal(room.phase,'waiting');assert.equal(room.players.get('a').ready,false);assert.equal(f.act(a,'loaded').ok,false);f.service.close();
 });
+
+test('all registered characters can join while invalid roster indices are rejected',async()=>{
+  const {characters}=await import('../web/character-catalog.mjs');
+  for(let index=0;index<characters.length;index++){
+    const f=fixture(),a=f.connect('a');f.act(a,'create',{name:'Explorer',character:index});
+    assert.equal(f.service.rooms.get(a.room)?.players.get('a').character,index);f.service.close();
+  }
+  const f=fixture(),a=f.connect('a');assert.equal(f.act(a,'create',{name:'Invalid',character:characters.length}).ok,false);f.service.close();
+});
