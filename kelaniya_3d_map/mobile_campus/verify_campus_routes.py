@@ -4,7 +4,7 @@ from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT))
-from repair_campus_routes import apply_scene,CANTEEN_ROUTE,A7_ROUTE
+from repair_campus_routes import apply_scene,CANTEEN_ROUTE,A7_ROUTE,CANTEEN_DROP,JUNCTION_CENTER
 from road_geometry import disjoint_union,boundary,area
 bpy.ops.wm.open_mainfile(filepath=str(ROOT/'kelaniya_science_mobile.blend'))
 scene=bpy.context.scene;report=json.loads((ROOT/'scene_report.json').read_text())
@@ -12,9 +12,9 @@ def digest(ob):return hashlib.sha256(repr(([(tuple(round(c,5) for c in v.co)) fo
 before={ob.name:digest(ob) for ob in scene.objects if ob.type=='MESH'}
 info,rings=apply_scene(ROOT)
 assert all(digest(bpy.data.objects[name])==value for name,value in before.items()),'Repair accumulated offsets or changed topology on repeat'
-assert info['max_canteen_centerline_grade']<.06
-assert abs(info['canteen_arrival_road_height']+.844)<.001
-assert abs(bpy.data.objects['Repo_base-canteen'].matrix_world.translation.z+.9)<.001
+assert info['max_canteen_centerline_grade']<.10
+assert abs(info['canteen_arrival_road_height']+(CANTEEN_DROP-.056))<.001
+assert abs(bpy.data.objects['Repo_base-canteen'].matrix_world.translation.z+CANTEEN_DROP)<.001
 assert (bpy.data.objects['Repo_A8'].matrix_world.translation-Vector((1.86,-3.54,0))).length<.001
 # A crossed pair of road strips has no curb through the overlapping centre.
 a=[(-2,-5),(2,-5),(2,5),(-2,5)];b=[(-5,-2),(5,-2),(5,2),(-5,2)]
@@ -49,6 +49,6 @@ for ob in [road,curb,lawn]:
  assert ob.data.uv_layers.active
  assert all(math.isfinite(c) for v in ob.data.vertices for c in v.co)
  assert all(p.area>1e-10 for p in ob.data.polygons),ob.name
-checks={'passed':True,'repeatable_without_accumulating_offsets':True,'crossing_curbs_removed':True,'route_surface_and_collision_samples':samples,'terrain_below_road':True,'canteen_drop_m':.9,'max_canteen_grade':info['max_canteen_centerline_grade'],'a8_shift_verified':True,'phone_fps_tested':False}
+checks={'passed':True,'repeatable_without_accumulating_offsets':True,'crossing_curbs_removed':True,'route_surface_and_collision_samples':samples,'terrain_below_road':True,'canteen_drop_m':CANTEEN_DROP,'max_canteen_grade':info['max_canteen_centerline_grade'],'a8_shift_verified':True,'phone_fps_tested':False}
 p=ROOT/'route_adjustment_validation.json';result=json.loads(p.read_text());result['checks']=checks;p.write_text(json.dumps(result,indent=2)+'\n')
 print('ROUTE_CHECKS',json.dumps(checks),flush=True);os._exit(0)

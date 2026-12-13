@@ -12,6 +12,7 @@ def roof_area(ob):return sum(p.area for p in ob.data.polygons if p.normal.z>.7)
 bpy.ops.wm.open_mainfile(filepath=str(root/'kelaniya_science_mobile_before_layout_corrections.blend'))
 before_bounds={name:bounds(bpy.data.objects[name]) for name in ['Repo_A10','Repo_base-canteen','Repo_A11','Repo_campus-block']}
 before_roof=roof_area(bpy.data.objects['Repo_campus-block'])
+new_building_geometry=repr(([(tuple(v.co)) for v in bpy.data.objects['Repo_new-building'].data.vertices],[tuple(p.vertices) for p in bpy.data.objects['Repo_new-building'].data.polygons]))
 protected={ob.name:snapshot(ob) for ob in bpy.data.objects if ob.type=='MESH' and ob.name.startswith('Repo_') and ob.name not in before_bounds}
 terraces={ob.name:snapshot(ob) for ob in bpy.data.collections['06_Lowered_field_and_terraces'].objects if ob.type=='MESH' and ob.name!='Campus_ground_with_field_cutout'}
 bpy.ops.wm.open_mainfile(filepath=str(root/'kelaniya_science_mobile.blend'));report=json.loads((root/'scene_report.json').read_text());layout=report['layout_corrections']
@@ -27,6 +28,8 @@ for name,digest in protected.items():
         ob.matrix_world=Matrix.Translation(-delta)@ob.matrix_world
         assert snapshot(ob)==digest,name
         ob.matrix_world=saved_matrix
+    elif name=='Repo_new-building' and report.get('campus_identity'):
+        assert repr(([(tuple(v.co)) for v in ob.data.vertices],[tuple(p.vertices) for p in ob.data.polygons]))==new_building_geometry,name
     else:assert snapshot(ob)==digest,name
 assert all(snapshot(bpy.data.objects[name])==digest for name,digest in terraces.items())
 assert all(abs(bounds(bpy.data.objects['Repo_A11'])[i][j]-before_bounds['Repo_A11'][i][j])<1e-4 for i in range(3) for j in [0,1])
@@ -41,5 +44,5 @@ for i in range(3):
 plane=report['new_it_center'];origin=Vector(plane['cut_origin_m']);normal=Vector(plane['cut_normal'])
 assert all((wing.matrix_world@v.co-origin).dot(normal)<.002 for v in wing.data.vertices)
 assert all((main.matrix_world@v.co-origin).dot(normal)>-.002 for v in main.data.vertices)
-checks={'passed':True,'canteen_and_small_hall_swap_verified':True,'canteen_height_unchanged':True,'it_hall_shape_and_height_unchanged':True,'b1_main_and_original_hall_share_facade_material':True,'it_hall_and_screenshot_wing_share_ict_material':True,'main_block_and_new_it_wing_preserve_original_roof_area_and_bounds':True,'other_buildings_unchanged_except_requested_a8_translation':True,'field_and_terraces_unchanged':True}
+checks={'passed':True,'canteen_and_small_hall_swap_verified':True,'canteen_height_unchanged':True,'it_hall_shape_and_height_unchanged':True,'b1_main_and_original_hall_share_facade_material':True,'it_hall_and_screenshot_wing_share_ict_material':True,'main_block_and_new_it_wing_preserve_original_roof_area_and_bounds':True,'other_buildings_unchanged_except_requested_a8_translation_and_new_building_width':True,'field_and_terraces_unchanged':True}
 (root/'layout_correction_validation.json').write_text(json.dumps(checks,indent=2));print('LAYOUT_CHECKS',json.dumps(checks),flush=True);os._exit(0)

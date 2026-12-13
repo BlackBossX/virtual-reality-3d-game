@@ -54,3 +54,5 @@ Use `-- --skip-preview` after the refinement script to regenerate the assets wit
 The checks verify repeatable generation, valid normals/UVs, preservation of existing meshes, the photo-pass triangle cap and total campus budget. The runtime model URL has an asset version suffix so existing browsers fetch the updated GLB on reload. Changes must still be committed and deployed to appear on the hosted game.
 
 See [road and canteen layout corrections](ROAD_REPAIRS.md) for clean intersections, the extended canteen road, lower canteen level and relocated auditorium tree.
+
+The latest [campus identity update](CAMPUS_IDENTITY.md) supersedes the earlier yellow-board style, tree location and 0.9 m canteen drop, and records the current building width and asset budget.

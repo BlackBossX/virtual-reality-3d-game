@@ -1,0 +1,43 @@
+{
+  "passed": true,
+  "method": "Exact triangle clipping over the full plaque rectangle",
+  "plaque_count": 5,
+  "checks": [
+    {
+      "building": "Repo_A11",
+      "height": 4.05,
+      "mount_forward_m": 0,
+      "clearance_m": 0.17701,
+      "facade_triangles_clipped": 3
+    },
+    {
+      "building": "Repo_A7",
+      "height": 4.05,
+      "mount_forward_m": 0.18787,
+      "clearance_m": 0.1075,
+      "facade_triangles_clipped": 35
+    },
+    {
+      "building": "Repo_A8",
+      "height": 4.05,
+      "mount_forward_m": 0,
+      "clearance_m": 0.13696,
+      "facade_triangles_clipped": 27
+    },
+    {
+      "building": "Repo_base-canteen",
+      "height": 2.65,
+      "mount_forward_m": 0.57957,
+      "clearance_m": 0.1075,
+      "facade_triangles_clipped": 57
+    },
+    {
+      "building": "Repo_dharmaloka",
+      "height": 4.05,
+      "mount_forward_m": 0,
+      "clearance_m": 0.17758,
+      "facade_triangles_clipped": 3
+    }
+  ],
+  "runtime_raycast_cost": 0
+}

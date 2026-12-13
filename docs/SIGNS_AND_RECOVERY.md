@@ -40,3 +40,5 @@ Solo play also saves its character, position and heading in the same tab and res
 Recovery uses the same browser tab and the same running server instance. Browser storage denial, an expired reservation, closing the tab, a server restart/redeploy or switching devices cannot restore the session. Room state remains in memory; durable accounts and cross-instance persistence are not implemented. Deploy both the updated server and frontend together.
 
 See [road and canteen layout corrections](ROAD_REPAIRS.md) for clean intersections, the extended canteen road, lower canteen level and relocated auditorium tree.
+
+The latest [campus identity update](CAMPUS_IDENTITY.md) supersedes the earlier yellow-board style, tree location and 0.9 m canteen drop, and records the current building width and asset budget.

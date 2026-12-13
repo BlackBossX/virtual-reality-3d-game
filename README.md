@@ -139,3 +139,7 @@ Every campus building now has a named board using the supplied sign model and ar
 A8 now has broader red fins, recessed window geometry and a projecting gold-framed glass tower. Thalweta has additional palms, spreading shade trees and low planting, without flags. The marked office corner has a blue-and-violet entrance frontage, and the A7 approach has a planted tree island and paving. See [photo landmarks and previews](docs/PHOTO_LANDMARKS.md) for locations, regeneration and the mobile budget.
 
 See [road and canteen layout corrections](docs/ROAD_REPAIRS.md) for clean intersections, the extended canteen road, lower canteen level and relocated auditorium tree.
+
+### Latest campus signs and junction update
+
+The yellow name boards are replaced by readable green wall plaques. The faculty frontage has a three-panel sign with the university logo, and the entrance has a black monument with Sinhala, Tamil and English lettering. The auditorium-area tree now sits in a protected four-way junction island; the canteen approach has a 1.5 m drop and the New Building is 45% wider. See [campus identity and current layout](docs/CAMPUS_IDENTITY.md) for previews, generation steps and current budgets. This supersedes the earlier sign style and placement notes above.

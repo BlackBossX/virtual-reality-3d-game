@@ -68,3 +68,5 @@ The budget and distance culling are design controls, not a guarantee for every p
 The later [photo landmark pass](PHOTO_LANDMARKS.md) adds 17,956 triangles for A8, office and planting refinements. The full campus plus signs is now 119,553 triangles; the earlier pass budgets above describe the base architectural detail stage.
 
 See [road and canteen layout corrections](ROAD_REPAIRS.md) for clean intersections, the extended canteen road, lower canteen level and relocated auditorium tree.
+
+The latest [campus identity update](CAMPUS_IDENTITY.md) supersedes the earlier yellow-board style, tree location and 0.9 m canteen drop, and records the current building width and asset budget.

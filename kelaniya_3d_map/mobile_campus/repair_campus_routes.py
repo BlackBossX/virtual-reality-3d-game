@@ -9,14 +9,15 @@ from mathutils import Vector,Matrix
 from mathutils.geometry import tessellate_polygon
 ROOT=Path(__file__).resolve().parent;sys.path.insert(0,str(ROOT))
 from road_geometry import inside,area,clean,disjoint_union,boundary,cells,ribbon,subtract
-A8_SHIFT=(1.86,-3.54,0);CANTEEN_DROP=.9
-CANTEEN_ROUTE=[(-35,-106),(-38,-109),(-57,-111),(-58.5,-102),(-60.5,-91),(-64.5,-76),(-68,-64),(-69,-57),(-71,-55)]
-A7_ROUTE=[(-32,-128),(-32.5,-120),(-34,-112),(-35,-106)]
+A8_SHIFT=(1.86,-3.54,0);CANTEEN_DROP=1.5
+JUNCTION_CENTER=(-35,-106);ISLAND_RADIUS=1.8
+CANTEEN_ROUTE=[(-38.5,-106),(-40,-109),(-57,-111),(-58.5,-102),(-60.5,-91),(-64.5,-76),(-68,-64),(-69,-57),(-71,-55)]
+A7_ROUTE=[(-32,-128),(-32.5,-120),(-34,-112),(-32,-106)]
 
 def apply_scene(root=ROOT,footprints=None):
  root=Path(root);scene=bpy.context.scene
  report=json.loads((root/'scene_report.json').read_text());rings=footprints or report['current_footprints'];rings=json.loads(json.dumps(rings))
- saved=json.loads(scene.get('route_layout_state','{}'));old_a8=saved.get('a8_shift',[0,0,0]);old_drop=saved.get('canteen_drop',0)
+ saved=json.loads(scene.get('route_layout_state','{}'));old_a8=saved.get('a8_shift',[0,0,0]);old_drop=saved.get('canteen_drop',0);old_paver_drop=saved.get('paver_level_drop',min(old_drop,.9))
  a8delta=Vector(A8_SHIFT)-Vector(old_a8);canteendelta=Vector((0,0,old_drop-CANTEEN_DROP))
  oldrings=json.loads(json.dumps(rings))
  def distance(p,ring):
@@ -85,7 +86,11 @@ def apply_scene(root=ROOT,footprints=None):
  polys+=ribbon(CANTEEN_ROUTE,4.2)+ribbon(A7_ROUTE,4.6)
  # Rounded, paved canteen arrival apron, outside the building rather than underneath it.
  polys+=[ [(-71.8,-67),(-66,-66),(-66,-49),(-73.5,-49),(-72.5,-58)] ]
- inputtris=triangles(polys);union=disjoint_union(inputtris);outline=boundary(polys)
+ outer=[(JUNCTION_CENTER[0]+math.cos(i*math.tau/32)*5.8,JUNCTION_CENTER[1]+math.sin(i*math.tau/32)*5.8) for i in range(32)]
+ island=[(JUNCTION_CENTER[0]+math.cos(i*math.tau/24)*ISLAND_RADIUS,JUNCTION_CENTER[1]+math.sin(i*math.tau/24)*ISLAND_RADIUS) for i in range(24)]
+ polys.append(outer)
+ inputtris=triangles(polys);union=[piece for polygon in disjoint_union(inputtris) for piece in subtract(polygon,island)];outline=boundary(polys)
+ outline += [(b,a) for a,b in zip(island,island[1:]+island[:1])]
  def mesh(name,vertices,faces,material,existing=None):
   me=bpy.data.meshes.new(name);me.from_pydata(vertices,[],faces);me.update();me.materials.append(material)
   bm=bmesh.new();bm.from_mesh(me);bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=.00002);bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(me);bm.free();me.update()
@@ -124,27 +129,27 @@ def apply_scene(root=ROOT,footprints=None):
  for x0,x1 in zip(xs,xs[1:]):
   for y0,y1 in zip(ys,ys[1:]):
    # Triangular ground cells follow the exact same elevation function as the road.
-   v,f=surface([[(x0,y0),(x1,y0),(x1,y1)],[(x0,y0),(x1,y1),(x0,y1)]],lambda x,y:ground(x,y)-(.14 if any(inside((x,y),poly) for poly in polys) else 0));start=len(lv);lv+=v;lf += [tuple(start+i for i in face) for face in f]
+   v,f=surface([[(x0,y0),(x1,y0),(x1,y1)],[(x0,y0),(x1,y1),(x0,y1)]],lambda x,y:ground(x,y)-(.14 if not inside((x,y),island) and any(inside((x,y),poly) for poly in polys) else 0));start=len(lv);lv+=v;lf += [tuple(start+i for i in face) for face in f]
  mesh(lawn.name,lv,lf,lawn.data.materials[0],lawn)
  # Keep ground-level paths on the new terrain; building-owned aprons moved above.
  pavers=bpy.data.objects['Ground_and_paths__Concrete pavers']
- if not saved:
+ if not saved or abs(old_paver_drop-CANTEEN_DROP)>.00001:
   for v in pavers.data.vertices:
    world=pavers.matrix_world@v.co
    if distance((world.x,world.y),rings['Repo_base-canteen'])<.85:continue
    if -106<world.x< -55 and -112<world.y< -30:
-    world.z+=ground(world.x,world.y)+.02;v.co=pavers.matrix_world.inverted()@world
+    world.z+=(ground(world.x,world.y)+.02)*(1-old_paver_drop/CANTEEN_DROP);v.co=pavers.matrix_world.inverted()@world
   pavers.data.update()
  # Sign origin is grounded by the runtime, while plan coordinates follow A8.
  signpath=root.parents[1]/'Assets/models/building-signs.json'
  if signpath.exists():
   signs=json.loads(signpath.read_text())
   for sign in signs:
-   if sign['building']=='Repo_A8':
+   if sign['building']=='Repo_A8' and not sign.get('wallMounted'):
     a=Vector(rings['Repo_A8'][1]);b=Vector(rings['Repo_A8'][2]);d=(b-a).normalized();n=Vector((-d.y,d.x));p=(a+b)/2+n*2.1
     sign['x']=round(p.x,3);sign['z']=round(-p.y,3);sign['yaw']=math.atan2(n.x,-n.y)
   signpath.write_text(json.dumps(signs,indent=2)+'\n')
- state={'a8_shift':list(A8_SHIFT),'canteen_drop':CANTEEN_DROP,'a8_foreground_position':list(target_tree)};scene['route_layout_state']=json.dumps(state)
+ state={'a8_shift':list(A8_SHIFT),'canteen_drop':CANTEEN_DROP,'paver_level_drop':CANTEEN_DROP,'a8_foreground_position':list(target_tree)};scene['route_layout_state']=json.dumps(state)
  for name in ['Preview_Photo_A8','Preview_A8']:
   if bpy.data.objects.get(name):bpy.data.objects[name].location+=a8delta
  # The auditorium tree is authored at its corrected position in the photo pass.

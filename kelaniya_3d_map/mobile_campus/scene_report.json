@@ -3,7 +3,7 @@
   "palms": 11,
   "shade_trees": 38,
   "mesh_objects": 152,
-  "triangles": 113703,
+  "triangles": 119081,
   "material_slots": 184,
   "textures": [
     {
@@ -97,7 +97,7 @@
     -180,
     100
   ],
-  "glb_bytes": 8591036,
+  "glb_bytes": 9659616,
   "original_footprints": {
     "Repo_A10": [
       [
@@ -1478,20 +1478,20 @@
     ],
     "Repo_new-building": [
       [
-        -55.461307525634766,
-        -17.65150260925293
+        -55.46661376953125,
+        -17.652610778808594
       ],
       [
         -54.27586364746094,
         -23.28260040283203
       ],
       [
-        -61.38882827758789,
-        -24.76445960998535
+        -64.58966064453125,
+        -25.431293487548828
       ],
       [
-        -62.574317932128906,
-        -19.13336181640625
+        -65.78048706054688,
+        -19.80130386352539
       ]
     ],
     "Repo_pavilion": [
@@ -1676,9 +1676,9 @@
   },
   "photo_landmarks": {
     "version": 1,
-    "baseline_triangles": 95747,
-    "added_triangles": 17956,
-    "total_triangles": 113703,
+    "baseline_triangles": 97061,
+    "added_triangles": 17764,
+    "total_triangles": 114825,
     "triangle_budget": 19000,
     "added_meshes": 50,
     "features": {
@@ -1797,8 +1797,8 @@
       {
         "name": "A7_rain_tree tree",
         "blender_position": [
-          -40,
-          -115.5,
+          -35,
+          -106,
           -0.019999980926513672
         ],
         "trunk_clear_of_buildings": true
@@ -1839,14 +1839,14 @@
       -3.54,
       0
     ],
-    "canteen_lowering_m": 0.9,
+    "canteen_lowering_m": 1.5,
     "canteen_route_blender_xy": [
       [
-        -35,
+        -38.5,
         -106
       ],
       [
-        -38,
+        -40,
         -109
       ],
       [
@@ -1892,20 +1892,37 @@
         -112
       ],
       [
-        -35,
+        -32,
         -106
       ]
     ],
-    "max_canteen_centerline_grade": 0.04781902703759137,
-    "canteen_arrival_road_height": -0.8440000000000001,
-    "asphalt_union_area_m2": 2832.52970386971,
-    "exterior_curb_segments": 216,
-    "triangles": 113703,
+    "max_canteen_centerline_grade": 0.07969837839598577,
+    "canteen_arrival_road_height": -1.444,
+    "asphalt_union_area_m2": 2854.93106927744,
+    "exterior_curb_segments": 253,
+    "triangles": 114437,
     "a8_foreground_position": [
       -64.0,
       -108.0,
       -0.019999980926513672
     ],
     "phone_fps_tested": false
+  },
+  "campus_identity": {
+    "new_building_width_factor": 1.45,
+    "finished_new_building_windows": 60,
+    "complete_floor_slabs": 7,
+    "removed_road_tree_roots": 0,
+    "removed_tree_vertices": 0,
+    "faculty_sign_xy": [
+      67.0,
+      67.0
+    ],
+    "entrance_monument_xy": [
+      54,
+      32
+    ],
+    "logo_resolution": 512,
+    "yellow_freestanding_boards_removed": true
   }
 }

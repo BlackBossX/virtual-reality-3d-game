@@ -52,3 +52,5 @@ Garden-bed edging is clipped back before crossing asphalt. Low shrubs are exclud
 ```bash
 blender -b -t 2 --python kelaniya_3d_map/mobile_campus/verify_road_planting.py
 ```
+
+The latest [campus identity update](CAMPUS_IDENTITY.md) supersedes the earlier yellow-board style, tree location and 0.9 m canteen drop, and records the current building width and asset budget.

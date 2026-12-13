@@ -64,11 +64,12 @@ def apply_scene(root=ROOT,footprints=None):
    if p is not None:hits.append((ob.matrix_world@p).z)
   return max(hits) if hits else 0
  # Planting is excluded from actual asphalt and the planned canteen/A7 connection.
- from repair_campus_routes import CANTEEN_ROUTE,A7_ROUTE
+ from repair_campus_routes import CANTEEN_ROUTE,A7_ROUTE,JUNCTION_CENTER,ISLAND_RADIUS
  from road_geometry import ribbon,inside as in_polygon
  future_roads=ribbon(CANTEEN_ROUTE,4.2)+ribbon(A7_ROUTE,4.6)
  asphalt_surfaces=[(ob,bvh) for ob,bvh in grounds if ob.name=='Ground_and_paths__Asphalt']
  def road_at(x,y):
+  if math.hypot(x-JUNCTION_CENTER[0],y-JUNCTION_CENTER[1])<ISLAND_RADIUS-.1:return False
   if any(in_polygon((x,y),poly) for poly in future_roads):return True
   for ob,bvh in asphalt_surfaces:
    point=bvh.ray_cast(ob.matrix_world.inverted()@Vector((x,y,3)),Vector((0,0,-1)),20)[0]
@@ -151,7 +152,7 @@ def apply_scene(root=ROOT,footprints=None):
    base=p+d*j*.17*scale
    for sign in [-1,1]:leaf(region,base,(side*sign+d*.30),(.48-j*.035)*scale,.105*scale,leaves[(j+sign)%4])
  def shade_tree(region,x,y,scale=1,spread=4.8):
-  if not clear(x,y,1):return False
+  if not clear(x,y,1) or on_road(x,y,.45):return False
   z=floor(x,y);p=Vector((x,y,z));height=7.2*scale
   beam(region+'_trunks',bark,p,p+Vector((.25,-.16,height*.64)),.33*scale,.17*scale,8)
   for k in range(6):
@@ -204,7 +205,7 @@ def apply_scene(root=ROOT,footprints=None):
  avenue_trees=0
  for x,y in [(-22,-17),(-7,-17),(14,-9.0),(38,-4.8),(20,9.4),(44,15.0)]:avenue_trees+=int(shade_tree('Thalweta',x,y,.94,4.7))
  def palm(region,x,y,index,scale=1):
-  if not clear(x,y,1):return False
+  if not clear(x,y,1) or on_road(x,y,.45):return False
   z=floor(x,y);h=(8.2+(index%2)*.5)*scale;p=Vector((x,y,z));beam(region+'_trunks',bark,p,p+UP*h,.20*scale,.14*scale,9)
   for k in range(9):
    angle=k*math.tau/9;d=Vector((math.cos(angle),math.sin(angle),0));side=Vector((-d.y,d.x,0))
@@ -216,11 +217,10 @@ def apply_scene(root=ROOT,footprints=None):
  newpalms=0
  for i,(x,y) in enumerate([(-13,-11.1),(-28,-14.7),(-12,1.6),(-27,-1.9)]):newpalms+=int(palm('Thalweta_palms',x,y,i))
  # Green-marked A7 junction: a spreading tree, curved island, low edging and flowers.
- a7tree=shade_tree('A7_rain_tree',-40,-115.5,1.14,6.0)
- island=[(-40+math.cos(i*math.tau/16)*2.0,-115.5+math.sin(i*math.tau/16)*1.7) for i in range(17)]
- bed_curve('A7_curved_planter',island)
+ a7tree=shade_tree('A7_rain_tree',*JUNCTION_CENTER,1.14,6.0)
+ # The road pass builds the roundabout island curb.
  for i in range(14):
-  a=i*math.tau/14;shrubs+=int(shrub('A7_planting',-40+math.cos(a)*1.8,-115.5+math.sin(a)*1.5,.48))
+  a=i*math.tau/14;shrubs+=int(shrub('A7_planting',JUNCTION_CENTER[0]+math.cos(a)*.95,JUNCTION_CENTER[1]+math.sin(a)*.95,.35))
  leftbed=[(-36.9,-143),(-36.6,-140),(-36.5,-136),(-36.8,-130),(-36.8,-125)]
  bed_curve('A7_curved_planter',leftbed)
  for x,y in leftbed:shrubs+=int(shrub('A7_planting',x-.4,y,.54))

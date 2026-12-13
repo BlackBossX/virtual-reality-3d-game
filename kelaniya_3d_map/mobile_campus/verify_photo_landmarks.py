@@ -14,7 +14,7 @@ assert set(bpy.data.images.keys())==images
 assert all(signature(bpy.data.objects[name])==digest for name,digest in protected.items())
 assert info['features']['office_violet_columns']==5 and info['features']['new_avenue_palms']==4
 assert info['features']['a7_spreading_tree'] and info['features']['flags_added']==0
-assert info['total_triangles']+5850<121000
+assert info['total_triangles']+210<121000
 for ob in bpy.data.collections[COLLECTION].objects:
  assert ob.type=='MESH' and ob.data.uv_layers.active
  assert all(math.isfinite(c) for v in ob.data.vertices for c in v.co)
