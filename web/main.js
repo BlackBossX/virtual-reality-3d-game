@@ -59,7 +59,7 @@ function loadCampus(onProgress){
     improveTextures(gltf.scene,renderer);
     return addBuildingSigns(scene,renderer,meshes,groundAt).then(()=>{
     const stage=meshes.find(object=>/music[ _]stage/i.test(object.name));
-    if(stage)musicShow.place(scene,stage);
+    if(stage)musicShow.place(scene,stage,renderer);
     const floor=groundAt(player);if(floor!==null)player.y=floor;
     ready=true;$('start').disabled=false;$('cardboard').disabled=false;$('start').textContent='Resume walking';
     status('Campus ready. Connect your keyboard and start exploring.');

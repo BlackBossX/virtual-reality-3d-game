@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const songUrl = new URL('./sudu-araliya-mala.mp3', import.meta.url);
+const boardUrl = new URL('./music-stage-board.jpg', import.meta.url);
 
 function mesh(parts, material) {
   const geometries = parts.map(([x, y, z, w, h, d, shade, bulb]) => {
@@ -43,10 +44,20 @@ export class MusicShow {
     this.retrySongAt = 0;
   }
 
-  place(scene, stage) {
+  place(scene, stage, renderer) {
     new THREE.Box3().setFromObject(stage).getCenter(this.group.position);
     this.group.position.y = 0;
     this.group.rotation.y = stage.userData.show_yaw ?? 0;
+    const artwork = new THREE.TextureLoader().load(boardUrl.href);
+    artwork.colorSpace = THREE.SRGBColorSpace;
+    artwork.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    const board = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.5, 4.5 * 341 / 1024),
+      new THREE.MeshBasicMaterial({map: artwork, toneMapped: false}),
+    );
+    board.quaternion.copy(this.group.quaternion);
+    board.position.set(0, 4.59, 2.28).applyQuaternion(board.quaternion).add(this.group.position);
+    scene.add(board);
     const clothes = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .9});
     this.performers = [
       mesh(person(-1.05, .58, .6, 0xe88c4e, 0x9a5941, 1), clothes),
