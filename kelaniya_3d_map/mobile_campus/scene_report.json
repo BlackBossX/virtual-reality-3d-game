@@ -97,7 +97,7 @@
     -180,
     100
   ],
-  "glb_bytes": 9702148,
+  "glb_bytes": 9702188,
   "original_footprints": {
     "Repo_A10": [
       [
@@ -1928,10 +1928,10 @@
   "music_stage": {
     "center_blender_m": [
       -76,
-      8,
+      0,
       0
     ],
-    "faces_south": true,
+    "faces_east": true,
     "triangles": 468
   }
 }

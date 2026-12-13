@@ -8,7 +8,7 @@ from mathutils import Vector
 
 
 NAME = 'New IT Centre Music Stage'
-CENTER = (-76, 8)
+CENTER = (-76, 0)
 INK = (0.026, 0.035, 0.055, 1)
 TEAL = (0.025, 0.32, 0.30, 1)
 GOLD = (0.94, 0.49, 0.12, 1)
@@ -25,9 +25,9 @@ def apply_scene():
     scene = bpy.context.scene
     depsgraph = bpy.context.evaluated_depsgraph_get()
     stage_samples = [(CENTER[0] + x / 2, CENTER[1] + y / 2)
-                     for x in range(-9, 10) for y in range(-5, 6)]
+                     for x in range(-5, 6) for y in range(-9, 10)]
     audience_samples = [(CENTER[0] + x, CENTER[1] + y)
-                        for x in range(-4, 5) for y in range(-8, -2)]
+                        for x in range(3, 10) for y in range(-4, 5)]
     for x, y in stage_samples + audience_samples:
         hit, point, _, _, obj, _ = scene.ray_cast(
             depsgraph, Vector((x, y, 80)), Vector((0, 0, -1)))
@@ -39,7 +39,7 @@ def apply_scene():
     def prism(outline, bottom, top, color):
         start = len(vertices)
         count = len(outline)
-        vertices.extend((CENTER[0] - y, CENTER[1] + x, z)
+        vertices.extend((CENTER[0] - x, CENTER[1] - y, z)
                         for z in (bottom, top) for x, y in outline)
         rings = [list(reversed(range(count))), list(range(count, 2 * count))]
         for i in range(count):
@@ -57,7 +57,7 @@ def apply_scene():
                     y + radius * math.sin(i * math.tau / 10)) for i in range(10)]
         prism(outline, z, z + height, color)
 
-    # The audience approaches from the south. Two low steps lead to the deck.
+    # The audience approaches from the east. Two low steps lead to the deck.
     box(0, 0, -0.03, 4.2, 8, 0.53, INK)
     box(0, 0, 0.50, 4.2, 8, 0.08, WOOD)
     box(-2.28, 0, -0.02, 0.36, 2.6, 0.22, WOOD)
@@ -99,9 +99,10 @@ def apply_scene():
     material.node_tree.links.new(vertex_color.outputs['Color'], nodes['Principled BSDF'].inputs['Base Color'])
     mesh.materials.append(material)
     obj = bpy.data.objects.new(NAME, mesh)
+    obj['show_yaw'] = math.pi / 2
     scene.collection.objects.link(obj)
     mesh.calc_loop_triangles()
-    return {'center_blender_m': [*CENTER, 0], 'faces_south': True,
+    return {'center_blender_m': [*CENTER, 0], 'faces_east': True,
             'triangles': len(mesh.loop_triangles)}
 
 
