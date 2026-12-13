@@ -9,6 +9,7 @@ import {PartyUI} from './party.js';
 import {RemotePlayers} from './remote-players.js';
 import {CampusDetails} from './campus-details.mjs';
 import {addBuildingSigns,improveTextures} from './building-signs.js';
+import {MusicShow} from './music-show.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world'), scene = new THREE.Scene();
@@ -37,6 +38,7 @@ let sensorOn=false, sensorSeen=false, sensorQ=new THREE.Quaternion(), yawOffset=
 let last=performance.now(), bounds;
 const keys=new Set(), meshes=[], grounds=[];
 const campusDetails=new CampusDetails();
+const musicShow=new MusicShow();
 const jumpMotion=new JumpMotion();let jumpRequested=false,savedAt=0;
 const ray=new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0), direction=new THREE.Vector3();
 const euler=new THREE.Euler(0,0,0,'YXZ'), axis=new THREE.Vector3(0,0,1);
@@ -48,14 +50,16 @@ let spawn={x:25,y:.06,z:0},sentAt=0,characterIndex=0;
 let campusPromise=null,campusRoot=null;
 function loadCampus(onProgress){
   if(campusPromise)return campusPromise;
-  campusPromise=new GLTFLoader().loadAsync('./kelaniya_3d_map/mobile_campus/kelaniya_science_mobile.glb?v=finished-blue-building-5',event=>{
+  campusPromise=new GLTFLoader().loadAsync('./kelaniya_3d_map/mobile_campus/kelaniya_science_mobile.glb?v=music-stage-3',event=>{
     onProgress(event.total?`Loading campus · ${Math.round(event.loaded/event.total*100)}%`:'Loading campus…');
   }).then(gltf=>{
     campusRoot=gltf.scene;scene.add(gltf.scene);gltf.scene.updateMatrixWorld(true);
-    gltf.scene.traverse(object=>{if(!object.isMesh)return;if(object.userData.mobile_detail){campusDetails.add(object);if(String(object.userData.detail_building).startsWith('furniture_'))meshes.push(object);return;}meshes.push(object);if(/ground|paths|promenade|stairs|side_banks/i.test(object.name))grounds.push(object);});
+    gltf.scene.traverse(object=>{if(!object.isMesh)return;if(object.userData.mobile_detail){campusDetails.add(object);if(String(object.userData.detail_building).startsWith('furniture_'))meshes.push(object);return;}meshes.push(object);if(/ground|paths|promenade|stairs|side_banks|music[ _]stage/i.test(object.name))grounds.push(object);});
     bounds=new THREE.Box3().setFromObject(gltf.scene);
     improveTextures(gltf.scene,renderer);
     return addBuildingSigns(scene,renderer,meshes,groundAt).then(()=>{
+    const stage=meshes.find(object=>/music[ _]stage/i.test(object.name));
+    if(stage)musicShow.place(scene,stage,renderer);
     const floor=groundAt(player);if(floor!==null)player.y=floor;
     ready=true;$('start').disabled=false;$('cardboard').disabled=false;$('start').textContent='Resume walking';
     status('Campus ready. Connect your keyboard and start exploring.');
@@ -107,7 +111,7 @@ async function enableMotion(){
 }
 $('motion').onclick=enableMotion;
 function start(){if(!ready)return;active=true;$('panel').hidden=true;$('help').setAttribute('aria-expanded','false');$('walking').textContent='Walking';$('start').textContent='Resume walking';}
-function pause(){active=false;keys.clear();jumpRequested=false;$('walking').textContent='Paused';}
+function pause(){active=false;keys.clear();jumpRequested=false;musicShow.silence();$('walking').textContent='Paused';}
 function help(){if(lobby.visible||party.visible||!$('team-setup').hidden)return;const show=$('panel').hidden;$('panel').hidden=!show;$('help').setAttribute('aria-expanded',String(show));if(show)pause();}
 async function toggleCardboard(){
   if(!ready||lobby.visible||party.visible)return;
@@ -117,9 +121,19 @@ async function toggleCardboard(){
   resize();
 }
 $('start').onclick=start;$('help').onclick=help;$('cardboard').onclick=toggleCardboard;$('exit').onclick=toggleCardboard;
+const showSound=$('show-sound');
+showSound.onclick=()=>{
+  musicShow.enabled=!musicShow.enabled;
+  showSound.setAttribute('aria-pressed',String(musicShow.enabled));
+  if(musicShow.enabled)musicShow.unlock();else musicShow.silence();
+};
+for(const id of ['play','start','cardboard'])$(id).addEventListener('click',event=>{
+  if(event.isTrusted)musicShow.unlock();
+});
 window.addEventListener('keydown',event=>{
   if(lobby.visible||party.visible||!$('team-setup').hidden)return;
   if(event.target instanceof HTMLButtonElement && ['Enter','Space'].includes(event.code))return;
+  if(event.isTrusted&&!event.repeat&&active)musicShow.unlock();
   if(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Home'].includes(event.code))event.preventDefault();
   if(!event.repeat){if(event.code==='Space'&&active)jumpRequested=true;if(event.code==='KeyF'){third=!third;$('view').textContent=third?'Third person':'First person';}
     if(event.code==='KeyC')toggleCardboard();if(event.code==='KeyR')recenter();if(event.code==='Home')reset();if(event.code==='KeyH')help();
@@ -163,6 +177,7 @@ function frame(time){
   avatar.position.copy(player);avatar.visible=third;
   remotePlayers.update(dt);
   campusDetails.update(player,dt,cardboard);
+  musicShow.update(time,player,active,cardboard);
   if(network.room?.phase==='playing'&&time-sentAt>66){sentAt=time;network.send('pose',{pose:{x:player.x,y:player.y,z:player.z,yaw:avatar.rotation.y,animation:!jumpMotion.grounded?'Jump':moving?(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Run':'Walk'):'Idle'}});}
   if(active&&ready&&!network.room&&time-savedAt>500){savedAt=time;try{sessionStorage.setItem('campus-solo',JSON.stringify({character:characterIndex,point:{x:player.x,y:player.y,z:player.z},yaw}));}catch{}}
   const target=player.clone().add(new THREE.Vector3(0,1.65,0));
