@@ -120,3 +120,20 @@ test('social actions are accepted and emotes are validated, rate limited and roo
   count=f.messages.get('b').length;f.act(a,'emote',{emote:'🔥'});f.act(a,'emote',{emote:'untrusted'});assert.equal(f.messages.get('b').length,count);
   assert.equal(room.players.get('a').pose.animation,'Cheer');f.service.close();
 });
+
+test('cricket events relay only inside the playing room and reject malformed or flooding payloads',()=>{
+  const f=fixture(),[a,b,c]=['a','b','c'].map(id=>f.connect(id));
+  f.act(a,'create',profile);f.act(b,'join',{...profile,code:a.room});f.act(c,'create',profile);
+  const room=f.service.rooms.get(a.room);room.phase='playing';f.service.rooms.get(c.room).phase='playing';
+  const count=id=>(f.messages.get(id)||[]).filter(m=>m.type==='cricket').length;
+  f.service.handle(a,{type:'cricket',event:{k:'bowl',p:[0,1.6,-9.7],v:[0,1,21],r:'b',s:1}});
+  assert.equal(count('b'),1);assert.equal(count('c'),0);assert.equal(count('a'),0);
+  assert.equal(f.messages.get('b').at(-1).id,'a');
+  f.service.handle(a,{type:'cricket',event:{k:'hit',s:1}});assert.equal(count('b'),1,'rate limited');
+  room.players.get('a').lastCricketAt=0;
+  f.service.handle(a,{type:'cricket',event:{k:'teleport',s:1}});
+  f.service.handle(a,{type:'cricket',event:{k:'hit',p:[1,2,'x']}});
+  f.service.handle(a,{type:'cricket',event:{k:'hit',t:'x'.repeat(900)}});
+  assert.equal(count('b'),1,'unknown kinds and malformed payloads dropped');
+  f.service.close();
+});
