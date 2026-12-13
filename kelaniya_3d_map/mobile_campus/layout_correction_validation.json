@@ -6,6 +6,6 @@
   "b1_main_and_original_hall_share_facade_material": true,
   "it_hall_and_screenshot_wing_share_ict_material": true,
   "main_block_and_new_it_wing_preserve_original_roof_area_and_bounds": true,
-  "other_buildings_unchanged": true,
+  "other_buildings_unchanged_except_requested_a8_translation": true,
   "field_and_terraces_unchanged": true
 }

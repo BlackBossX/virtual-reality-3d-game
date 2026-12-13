@@ -1,0 +1,86 @@
+{
+  "a8_translation_m": [
+    1.86,
+    -3.54,
+    0
+  ],
+  "canteen_lowering_m": 0.9,
+  "canteen_route_blender_xy": [
+    [
+      -35,
+      -106
+    ],
+    [
+      -38,
+      -109
+    ],
+    [
+      -57,
+      -111
+    ],
+    [
+      -58.5,
+      -102
+    ],
+    [
+      -60.5,
+      -91
+    ],
+    [
+      -64.5,
+      -76
+    ],
+    [
+      -68,
+      -64
+    ],
+    [
+      -69,
+      -57
+    ],
+    [
+      -71,
+      -55
+    ]
+  ],
+  "a7_connection_blender_xy": [
+    [
+      -32,
+      -128
+    ],
+    [
+      -32.5,
+      -120
+    ],
+    [
+      -34,
+      -112
+    ],
+    [
+      -35,
+      -106
+    ]
+  ],
+  "max_canteen_centerline_grade": 0.04781902703759137,
+  "canteen_arrival_road_height": -0.8440000000000001,
+  "asphalt_union_area_m2": 2832.52970386971,
+  "exterior_curb_segments": 216,
+  "triangles": 113703,
+  "a8_foreground_position": [
+    -64.0,
+    -108.0,
+    -0.019999980926513672
+  ],
+  "phone_fps_tested": false,
+  "checks": {
+    "passed": true,
+    "repeatable_without_accumulating_offsets": true,
+    "crossing_curbs_removed": true,
+    "route_surface_and_collision_samples": 226,
+    "terrain_below_road": true,
+    "canteen_drop_m": 0.9,
+    "max_canteen_grade": 0.04781902703759137,
+    "a8_shift_verified": true,
+    "phone_fps_tested": false
+  }
+}

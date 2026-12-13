@@ -118,7 +118,7 @@ Tests cover room capacity, ready/load barriers, distinct spawns, room-scoped sig
 
 ## Close-range geometry
 
-The campus now has physical window surrounds and sills, door frames and handles, roof-edge accents, bench armrests and waste bins. Fine detail is batched and distance-limited while the original textured shells remain visible. The base campus GLB is **88,462 triangles** (112,307 including the building signs and photo refinements below). The architectural detail pass adds no textures or materials; this is a controlled budget, not a measured mobile FPS claim.
+The campus now has physical window surrounds and sills, door frames and handles, roof-edge accents, bench armrests and waste bins. Fine detail is batched and distance-limited while the original textured shells remain visible. The base campus GLB is **88,462 triangles** (119,553 including the building signs and photo refinements below). The architectural detail pass adds no textures or materials; this is a controlled budget, not a measured mobile FPS claim.
 
 See [mobile geometry details, previews and regeneration](docs/MOBILE_GEOMETRY.md).
 
@@ -137,3 +137,5 @@ Every campus building now has a named board using the supplied sign model and ar
 ### Photo-referenced landmarks and planting
 
 A8 now has broader red fins, recessed window geometry and a projecting gold-framed glass tower. Thalweta has additional palms, spreading shade trees and low planting, without flags. The marked office corner has a blue-and-violet entrance frontage, and the A7 approach has a planted tree island and paving. See [photo landmarks and previews](docs/PHOTO_LANDMARKS.md) for locations, regeneration and the mobile budget.
+
+See [road and canteen layout corrections](docs/ROAD_REPAIRS.md) for clean intersections, the extended canteen road, lower canteen level and relocated auditorium tree.

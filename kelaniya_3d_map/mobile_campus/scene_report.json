@@ -2,9 +2,9 @@
   "buildings": 14,
   "palms": 11,
   "shade_trees": 38,
-  "mesh_objects": 153,
-  "triangles": 106457,
-  "material_slots": 185,
+  "mesh_objects": 152,
+  "triangles": 113703,
+  "material_slots": 184,
   "textures": [
     {
       "name": "additional_building_facades.jpg",
@@ -97,7 +97,7 @@
     -180,
     100
   ],
-  "glb_bytes": 8278924,
+  "glb_bytes": 8591036,
   "original_footprints": {
     "Repo_A10": [
       [
@@ -1304,20 +1304,20 @@
     ],
     "Repo_A8": [
       [
-        -67.31636810302734,
-        -77.81533813476562
+        -65.45636808872223,
+        -81.35533809661865
       ],
       [
-        -63.315345764160156,
-        -96.63507843017578
+        -61.45534574985504,
+        -100.17507839202881
       ],
       [
-        -75.91123962402344,
-        -99.30242919921875
+        -74.05123960971832,
+        -102.84242916107178
       ],
       [
-        -79.76406860351562,
-        -80.3344955444336
+        -77.90406858921051,
+        -83.87449550628662
       ]
     ],
     "Repo_auditorium": [
@@ -1676,11 +1676,11 @@
   },
   "photo_landmarks": {
     "version": 1,
-    "baseline_triangles": 88462,
-    "added_triangles": 17995,
-    "total_triangles": 106457,
+    "baseline_triangles": 95747,
+    "added_triangles": 17956,
+    "total_triangles": 113703,
     "triangle_budget": 19000,
-    "added_meshes": 51,
+    "added_meshes": 50,
     "features": {
       "a8_floors": 7,
       "a8_broad_fins": true,
@@ -1691,7 +1691,7 @@
       "new_avenue_palms": 4,
       "office_palms": 2,
       "a7_spreading_tree": true,
-      "shrubs": 86,
+      "shrubs": 84,
       "flags_added": 0
     },
     "positions": [
@@ -1749,7 +1749,7 @@
         "blender_position": [
           20,
           9.4,
-          -0.019999980926513672
+          -0.01999974250793457
         ],
         "trunk_clear_of_buildings": true
       },
@@ -1797,8 +1797,8 @@
       {
         "name": "A7_rain_tree tree",
         "blender_position": [
-          -31.7,
-          -137.8,
+          -40,
+          -115.5,
           -0.019999980926513672
         ],
         "trunk_clear_of_buildings": true
@@ -1822,8 +1822,8 @@
       {
         "name": "A8_foreground tree",
         "blender_position": [
-          -60.3,
-          -100.5,
+          -64.0,
+          -108.0,
           -0.019999980926513672
         ],
         "trunk_clear_of_buildings": true
@@ -1832,5 +1832,80 @@
     "original_meshes_preserved": true,
     "phone_fps_tested": false,
     "fidelity": "Photo-informed geometry; dimensions and occluded sides estimated"
+  },
+  "route_adjustments": {
+    "a8_translation_m": [
+      1.86,
+      -3.54,
+      0
+    ],
+    "canteen_lowering_m": 0.9,
+    "canteen_route_blender_xy": [
+      [
+        -35,
+        -106
+      ],
+      [
+        -38,
+        -109
+      ],
+      [
+        -57,
+        -111
+      ],
+      [
+        -58.5,
+        -102
+      ],
+      [
+        -60.5,
+        -91
+      ],
+      [
+        -64.5,
+        -76
+      ],
+      [
+        -68,
+        -64
+      ],
+      [
+        -69,
+        -57
+      ],
+      [
+        -71,
+        -55
+      ]
+    ],
+    "a7_connection_blender_xy": [
+      [
+        -32,
+        -128
+      ],
+      [
+        -32.5,
+        -120
+      ],
+      [
+        -34,
+        -112
+      ],
+      [
+        -35,
+        -106
+      ]
+    ],
+    "max_canteen_centerline_grade": 0.04781902703759137,
+    "canteen_arrival_road_height": -0.8440000000000001,
+    "asphalt_union_area_m2": 2832.52970386971,
+    "exterior_curb_segments": 216,
+    "triangles": 113703,
+    "a8_foreground_position": [
+      -64.0,
+      -108.0,
+      -0.019999980926513672
+    ],
+    "phone_fps_tested": false
   }
 }

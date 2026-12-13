@@ -9,6 +9,7 @@ from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 ROOT=Path(__file__).resolve().parent
+sys.path.insert(0,str(ROOT))
 COLLECTION='10_Photo_landmarks_and_landscape'
 UP=Vector((0,0,1));FACES=[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]
 BUDGET=19000
@@ -62,6 +63,19 @@ def apply_scene(root=ROOT,footprints=None):
    p,_,_,_=bvh.ray_cast(ob.matrix_world.inverted()@Vector((x,y,2)),Vector((0,0,-1)),30)
    if p is not None:hits.append((ob.matrix_world@p).z)
   return max(hits) if hits else 0
+ # Planting is excluded from actual asphalt and the planned canteen/A7 connection.
+ from repair_campus_routes import CANTEEN_ROUTE,A7_ROUTE
+ from road_geometry import ribbon,inside as in_polygon
+ future_roads=ribbon(CANTEEN_ROUTE,4.2)+ribbon(A7_ROUTE,4.6)
+ asphalt_surfaces=[(ob,bvh) for ob,bvh in grounds if ob.name=='Ground_and_paths__Asphalt']
+ def road_at(x,y):
+  if any(in_polygon((x,y),poly) for poly in future_roads):return True
+  for ob,bvh in asphalt_surfaces:
+   point=bvh.ray_cast(ob.matrix_world.inverted()@Vector((x,y,3)),Vector((0,0,-1)),20)[0]
+   if point is not None:return True
+  return False
+ def on_road(x,y,margin=0):
+  return road_at(x,y) or any(road_at(x+math.cos(k*math.tau/8)*margin,y+math.sin(k*math.tau/8)*margin) for k in range(8))
  def clear(x,y,pad=.6):
   for ring in rings.values():
    if inside(x,y,ring):return False
@@ -161,7 +175,7 @@ def apply_scene(root=ROOT,footprints=None):
    v=Vector(co).normalized();jitter=rng.uniform(.88,1.10);vs.append(q+Vector((v.x*2.05,v.y*1.9,v.z*.82))*scale*jitter)
   geom(region+'_canopy',leaves[1],vs,fs,lod=0)
  def shrub(region,x,y,scale=.55):
-  if not clear(x,y,.2):return False
+  if not clear(x,y,.2) or on_road(x,y,scale+.20):return False
   z=floor(x,y);p=Vector((x,y,z));crown(region,p+UP*(scale*.48),scale*.34,1)
   # The low rounded mound stays beneath the individual shoots.
   for k in range(6):
@@ -169,8 +183,16 @@ def apply_scene(root=ROOT,footprints=None):
   return True
  def bed_curve(region,points):
   for aa,bb in zip(points,points[1:]):
-   a=Vector((*aa,floor(*aa)+.09));b=Vector((*bb,floor(*bb)+.09));delta=b-a;n=Vector((-delta.y,delta.x,0)).normalized()
-   box(region,curb,(a+b)/2,(delta.length,.13,.16),delta,n)
+   a=Vector(aa);b=Vector(bb);count=max(1,math.ceil((b-a).length/.16));start=None
+   for i in range(count+1):
+    t=i/count;point=a.lerp(b,t);safe=not on_road(point.x,point.y,.26)
+    if safe and start is None:start=t
+    if start is not None and (not safe or i==count):
+     end=t if safe else max(start,(i-1)/count)
+     if (end-start)*(b-a).length>.08:
+      p=a.lerp(b,start);q=a.lerp(b,end);p=Vector((p.x,p.y,floor(p.x,p.y)+.09));q=Vector((q.x,q.y,floor(q.x,q.y)+.09));delta=q-p;n=Vector((-delta.y,delta.x,0)).normalized()
+      box(region,curb,(p+q)/2,(delta.length,.13,.16),delta,n)
+     start=None
  # Avenue paired planting respects the original palm alignment and carriageway.
  shrubs=0
  for side in [-1,1]:
@@ -194,24 +216,24 @@ def apply_scene(root=ROOT,footprints=None):
  newpalms=0
  for i,(x,y) in enumerate([(-13,-11.1),(-28,-14.7),(-12,1.6),(-27,-1.9)]):newpalms+=int(palm('Thalweta_palms',x,y,i))
  # Green-marked A7 junction: a spreading tree, curved island, low edging and flowers.
- a7tree=shade_tree('A7_rain_tree',-31.7,-137.8,1.14,6.0)
- island=[(-31.7+math.cos(i*math.tau/16)*2.0,-137.8+math.sin(i*math.tau/16)*1.7) for i in range(17)]
+ a7tree=shade_tree('A7_rain_tree',-40,-115.5,1.14,6.0)
+ island=[(-40+math.cos(i*math.tau/16)*2.0,-115.5+math.sin(i*math.tau/16)*1.7) for i in range(17)]
  bed_curve('A7_curved_planter',island)
  for i in range(14):
-  a=i*math.tau/14;shrubs+=int(shrub('A7_planting',-31.7+math.cos(a)*1.8,-137.8+math.sin(a)*1.5,.48))
+  a=i*math.tau/14;shrubs+=int(shrub('A7_planting',-40+math.cos(a)*1.8,-115.5+math.sin(a)*1.5,.48))
  leftbed=[(-36.9,-143),(-36.6,-140),(-36.5,-136),(-36.8,-130),(-36.8,-125)]
  bed_curve('A7_curved_planter',leftbed)
  for x,y in leftbed:shrubs+=int(shrub('A7_planting',x-.4,y,.54))
  # A shallow apron joins the existing road; plants stay out of the walking corridor.
  apron=[(-36,-144),(-24,-142),(-24,-138),(-29,-132),(-35,-132)]
  assert not any(inside(x,y,ring) for x,y in apron for ring in rings.values())
- geom('Ground_A7_forecourt',asphalt,[Vector((x,y,.025)) for x,y in apron],[tuple(range(len(apron)))])
+ if not scene.get('route_layout_state'):geom('Ground_A7_forecourt',asphalt,[Vector((x,y,.025)) for x,y in apron],[tuple(range(len(apron)))])
  approach=[(-35,-132),(-29,-132),(-30,-122),(-35,-123)]
  assert not any(inside(x,y,ring) for x,y in approach for ring in rings.values())
- geom('Ground_A7_forecourt',asphalt,[Vector((x,y,.025)) for x,y in approach],[(0,1,2,3)])
+ if not scene.get('route_layout_state'):geom('Ground_A7_forecourt',asphalt,[Vector((x,y,.025)) for x,y in approach],[(0,1,2,3)])
  for i in range(90):
   x=rng.uniform(-35.5,-24.5);y=rng.uniform(-143,-132.5)
-  if inside(x,y,apron) and math.hypot(x+31.7,y+137.8)>2.05:
+  if inside(x,y,apron) and math.hypot(x+40,y+115.5)>2.05:
    p=Vector((x,y,.029));size=rng.uniform(.035,.075);geom('A7_scattered_petals',petal,[p+Vector((-size,0,0)),p+Vector((0,size,0)),p+Vector((size,0,0)),p+Vector((0,-size,0))],[(0,1,2,3)],lod=25)
  # Small palms and a low planted edge at the faculty office corner.
  officepalms=0
@@ -219,7 +241,8 @@ def apply_scene(root=ROOT,footprints=None):
   p=c+d*along+n*5.4;officepalms+=int(palm('Office_garden',p.x,p.y,i,.55))
  for along in [-6,-4,-2,0,2,4,6]:
   p=c+d*along+n*5.7;shrubs+=int(shrub('Office_garden_underplanting',p.x,p.y,.55))
- shade_tree('A8_foreground',-60.3,-100.5,.80,3.4)
+ applied_shift=json.loads(scene.get('route_layout_state','{}')).get('a8_shift',[0,0,0])
+ shade_tree('A8_foreground',-65.86+applied_shift[0],-104.46+applied_shift[1],.80,3.4)
  # Merge by region/material so individual leaves never become individual draw calls.
  for (region,_,lod),bucket in buckets.items():
   me=bpy.data.meshes.new(region);me.from_pydata(bucket['vs'],[],bucket['fs']);me.update();me.materials.append(bucket['mat'])
@@ -243,7 +266,9 @@ def apply_scene(root=ROOT,footprints=None):
  camera('Preview_Photo_A8',(-40,-116,3.0),(-70,-87,12),25)
  camera('Preview_Photo_Thalweta',(65,8,1.75),(-24,-12,5),26)
  camera('Preview_Photo_Office',c+n*22+d*11+UP*2,c+n*1.5+UP*3.4,31)
+ camera('Preview_Road_Planting',(-4,-2,7),(-16,-10,0),32)
  camera('Preview_Photo_A7',(-30,-125,1.75),(-34,-156,5.3),24)
+ scene['photo_landmark_positions']=json.dumps(positions)
  return info
 
 if __name__=='__main__':
@@ -254,6 +279,7 @@ if __name__=='__main__':
  for ob in scene.objects:ob.select_set(ob.type=='MESH')
  bpy.ops.export_scene.gltf(filepath=str(ROOT/'kelaniya_science_mobile.glb'),export_format='GLB',use_selection=True,export_cameras=False,export_lights=False,export_extras=True,export_yup=True,export_texcoords=True,export_normals=True)
  report=json.loads((ROOT/'scene_report.json').read_text());report['triangles']=info['total_triangles'];report['mesh_objects']=sum(ob.type=='MESH' for ob in scene.objects);report['material_slots']=sum(len(ob.data.materials) for ob in scene.objects if ob.type=='MESH');report['glb_bytes']=(ROOT/'kelaniya_science_mobile.glb').stat().st_size;report['photo_landmarks']=info;report['textures']=[{'name':i.name,'size':list(i.size)} for i in bpy.data.images if i.source=='FILE']
+ if report.get('route_adjustments'):report['route_adjustments']['triangles']=info['total_triangles']
  (ROOT/'scene_report.json').write_text(json.dumps(report,indent=2)+'\n');(ROOT/'photo_landmarks_validation.json').write_text(json.dumps(info,indent=2)+'\n')
  print('PHOTO_LANDMARK_REPORT',json.dumps(info),flush=True)
  if '--skip-preview' in sys.argv:os._exit(0)

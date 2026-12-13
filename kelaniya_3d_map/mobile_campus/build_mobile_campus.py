@@ -312,6 +312,8 @@ from add_mobile_geometry_details import apply_scene as apply_geometry_details
 geometry_detail_info=apply_geometry_details(ROOT,layout_info['current_footprints'])
 from refine_photo_landmarks import apply_scene as apply_photo_landmarks
 photo_landmark_info=apply_photo_landmarks(ROOT,layout_info['current_footprints'])
+from repair_campus_routes import apply_scene as repair_campus_routes
+route_info,final_footprints=repair_campus_routes(ROOT,layout_info['current_footprints'])
 scene.render.image_settings.file_format='JPEG'; scene.render.image_settings.quality=90
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT,'kelaniya_science_mobile.blend'))
 for o in scene.objects:o.select_set(o.type=='MESH')
@@ -325,7 +327,8 @@ report['reference_facades']=facade_info
 report['additional_reference_facades']=additional_facade_info
 report['layout_corrections']=layout_info
 report['new_it_center']=layout_info['new_it_center']
-report['current_footprints']=layout_info['current_footprints']
+report['current_footprints']=final_footprints
+report['route_adjustments']=route_info
 report['building_objects']=sum(o.type=='MESH' and o.name.startswith('Repo_') for o in meshes)
 with open(os.path.join(ROOT,'scene_report.json'),'w') as f:json.dump(report,f,indent=2)
 print('SCENE_REPORT',json.dumps({k:v for k,v in report.items() if k!='original_footprints'}),flush=True)
@@ -336,4 +339,7 @@ for name,file in [('Preview_B1_Main_Block','preview_b1_main_block.jpg'),('Previe
 print('BUILD_COMPLETE',flush=True)
 
 for camera_name,filename in [('Preview_Photo_A8','preview_photo_a8.jpg'),('Preview_Photo_Thalweta','preview_photo_thalweta.jpg'),('Preview_Photo_Office','preview_photo_office.jpg'),('Preview_Photo_A7','preview_photo_a7.jpg')]:
+    scene.camera=bpy.data.objects[camera_name];scene.render.filepath=os.path.join(ROOT,filename);bpy.ops.render.render(write_still=True)
+
+for camera_name,filename in [('Preview_Clean_Junction','preview_clean_junction.jpg'),('Preview_Canteen_Road','preview_canteen_road.jpg'),('Preview_Auditorium_Tree','preview_auditorium_tree.jpg'),('Preview_Canteen_Arrival','preview_canteen_arrival.jpg')]:
     scene.camera=bpy.data.objects[camera_name];scene.render.filepath=os.path.join(ROOT,filename);bpy.ops.render.render(write_still=True)

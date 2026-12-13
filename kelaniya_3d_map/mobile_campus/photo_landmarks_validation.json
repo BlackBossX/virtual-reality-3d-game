@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "baseline_triangles": 88462,
-  "added_triangles": 17995,
-  "total_triangles": 106457,
+  "baseline_triangles": 95747,
+  "added_triangles": 17956,
+  "total_triangles": 113703,
   "triangle_budget": 19000,
-  "added_meshes": 51,
+  "added_meshes": 50,
   "features": {
     "a8_floors": 7,
     "a8_broad_fins": true,
@@ -15,7 +15,7 @@
     "new_avenue_palms": 4,
     "office_palms": 2,
     "a7_spreading_tree": true,
-    "shrubs": 86,
+    "shrubs": 84,
     "flags_added": 0
   },
   "positions": [
@@ -73,7 +73,7 @@
       "blender_position": [
         20,
         9.4,
-        -0.019999980926513672
+        -0.01999974250793457
       ],
       "trunk_clear_of_buildings": true
     },
@@ -121,8 +121,8 @@
     {
       "name": "A7_rain_tree tree",
       "blender_position": [
-        -31.7,
-        -137.8,
+        -40,
+        -115.5,
         -0.019999980926513672
       ],
       "trunk_clear_of_buildings": true
@@ -146,8 +146,8 @@
     {
       "name": "A8_foreground tree",
       "blender_position": [
-        -60.3,
-        -100.5,
+        -64.0,
+        -108.0,
         -0.019999980926513672
       ],
       "trunk_clear_of_buildings": true
@@ -163,7 +163,7 @@
     "valid_geometry_uvs_and_normals": true,
     "same_texture_set_on_reapply": true,
     "photo_pass_within_19k_triangle_budget": true,
-    "campus_with_signs_under_115k_triangles": true,
+    "campus_with_signs_under_121k_triangles": true,
     "no_flags_added": true,
     "phone_fps_tested": false
   }

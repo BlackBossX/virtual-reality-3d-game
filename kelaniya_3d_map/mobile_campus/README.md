@@ -94,4 +94,6 @@ The web game reads the added object extras and hides fine detail at distance; ba
 
 ## Additional photo landmarks
 
-`refine_photo_landmarks.py` adds A8 facade depth, Thalweta planting, the Faculty of Science office frontage and the A7 courtyard approach. It preserves original shell/road/terrace geometry and adds 17,995 triangles. See [the landmark guide and four previews](../../docs/PHOTO_LANDMARKS.md). `verify_photo_landmarks.py` verifies the repeatable pass, geometry and budgets. The full GLB is 106,457 triangles; game building signs add another 5,850.
+`refine_photo_landmarks.py` adds A8 facade depth, Thalweta planting, the Faculty of Science office frontage and the A7 courtyard approach. It preserves original shell/road/terrace geometry and adds 17,956 triangles. See [the landmark guide and four previews](../../docs/PHOTO_LANDMARKS.md). `verify_photo_landmarks.py` verifies the repeatable pass, geometry and budgets. The full GLB is 113,703 triangles; game building signs add another 5,850.
+
+See [road and canteen layout corrections](../../docs/ROAD_REPAIRS.md) for clean intersections, the extended canteen road, lower canteen level and relocated auditorium tree.

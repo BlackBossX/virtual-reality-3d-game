@@ -1,8 +1,8 @@
 {
   "version": 1,
   "added_triangles": 30084,
-  "baseline_triangles": 76373,
-  "total_triangles": 106457,
+  "baseline_triangles": 83667,
+  "total_triangles": 113751,
   "triangle_budget": 32000,
   "added_meshes": 42,
   "lod_distance_m": 45,

@@ -6,7 +6,7 @@ The supplied `Assets/models/board.glb` and `Assets/textures/Dharmaloka Hall.png`
 
 The preparation pass bakes mirrored transforms, welds duplicate vertices, recalculates outward normals, removes a coplanar duplicate face and simplifies small bevels. The sign artwork is cropped out of the supplied image so its white background and illustrated posts do not appear on the physical board. Every sign has its own building name, readable on both sides. Names follow the existing map identifiers; unverified department names are not invented.
 
-All 15 sign frames are merged into one mesh and all name plates into another: two additional draws, one 2048×1024 atlas, 5,850 additional triangles. Combined campus geometry including the subsequent photo landmark pass is 112,307 triangles, excluding characters. The previous close-range architectural geometry remains in place. Campus textures use mipmaps and up to 4× anisotropic filtering for clearer surfaces viewed at an angle; this does not invent detail beyond the source images. Phone FPS still needs measurement on target devices.
+All 15 sign frames are merged into one mesh and all name plates into another: two additional draws, one 2048×1024 atlas, 5,850 additional triangles. Combined campus geometry including the subsequent photo landmark pass is 119,553 triangles, excluding characters. The previous close-range architectural geometry remains in place. Campus textures use mipmaps and up to 4× anisotropic filtering for clearer surfaces viewed at an angle; this does not invent detail beyond the source images. Phone FPS still needs measurement on target devices.
 
 Regenerate from the repository root with Blender and Python/Pillow installed:
 
@@ -38,3 +38,5 @@ If the room is already playing, the returning client reloads its map and charact
 Solo play also saves its character, position and heading in the same tab and restores them after refresh. Changing character clears that saved walk. Joining multiplayer clears the previous solo save.
 
 Recovery uses the same browser tab and the same running server instance. Browser storage denial, an expired reservation, closing the tab, a server restart/redeploy or switching devices cannot restore the session. Room state remains in memory; durable accounts and cross-instance persistence are not implemented. Deploy both the updated server and frontend together.
+
+See [road and canteen layout corrections](ROAD_REPAIRS.md) for clean intersections, the extended canteen road, lower canteen level and relocated auditorium tree.
