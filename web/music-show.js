@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const songUrl = new URL('./sudu-araliya-mala.mp3', import.meta.url);
+const hearingDistance = 35;
 const boardUrl = new URL('./music-stage-board.jpg', import.meta.url);
 
 function mesh(parts, material) {
@@ -38,7 +39,6 @@ function person(x, y, z, shirt, skin, facing, scale = 1) {
 export class MusicShow {
   constructor() {
     this.group = new THREE.Group();
-    this.group.visible = false;
     this.enabled = true;
     this.nextUpdate = 0;
     this.retrySongAt = 0;
@@ -102,7 +102,7 @@ export class MusicShow {
 
   async unlock() {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!this.enabled || !AudioContext || this.context?.state === 'running') return;
+    if (!AudioContext || this.context?.state === 'running') return;
     try {
       if (!this.context) {
         this.context = new AudioContext();
@@ -111,6 +111,7 @@ export class MusicShow {
         this.gain.connect(this.context.destination);
       }
       await this.context.resume();
+      if (this.enabled && !this.buffer) this.loadSong(performance.now());
     } catch {
       // The next gameplay gesture can retry browser audio activation.
     }
@@ -134,24 +135,16 @@ export class MusicShow {
     }
   }
 
-  update(time, player, active, stereo) {
+  update(time, player, active) {
     if (!this.performers || time < this.nextUpdate) return;
     this.nextUpdate = time + 50;
     const distance = this.group.position.distanceTo(player);
-    this.group.visible = distance < (stereo ? 28 : 36);
-    if (this.group.visible) {
-      const phase = time / 600 * Math.PI * 2;
-      this.performers[0].position.y = .04 * (1 + Math.sin(phase));
-      this.performers[1].position.y = .035 * (1 + Math.cos(phase));
-      this.lights.color.setScalar(.8 + .2 * Math.sin(phase / 2));
-    }
-    if (!this.enabled || !active || distance >= 24) {
+    const phase = time / 600 * Math.PI * 2;
+    this.performers[0].position.y = .04 * (1 + Math.sin(phase));
+    this.performers[1].position.y = .035 * (1 + Math.cos(phase));
+    this.lights.color.setScalar(.8 + .2 * Math.sin(phase / 2));
+    if (!this.enabled || !active) {
       this.silence();
-      if (this.source && distance >= 25) {
-        this.source.stop();
-        this.source.disconnect();
-        this.source = null;
-      }
       return;
     }
     if (this.context?.state !== 'running') return;
@@ -166,6 +159,7 @@ export class MusicShow {
       this.source.connect(this.gain);
       this.source.start();
     }
-    this.gain.gain.setTargetAtTime(.42 * (1 - distance / 24) ** 2, this.context.currentTime, .08);
+    const volume = .42 * Math.max(0, 1 - distance / hearingDistance);
+    this.gain.gain.setTargetAtTime(volume, this.context.currentTime, .08);
   }
 }
