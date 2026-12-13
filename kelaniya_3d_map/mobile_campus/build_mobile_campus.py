@@ -316,6 +316,8 @@ from repair_campus_routes import apply_scene as repair_campus_routes
 route_info,final_footprints=repair_campus_routes(ROOT,layout_info['current_footprints'])
 from campus_identity import apply_scene as apply_campus_identity
 identity_info,final_footprints=apply_campus_identity(ROOT,final_footprints)
+from add_music_stage import apply_scene as apply_music_stage
+music_stage_info=apply_music_stage()
 scene.render.image_settings.file_format='JPEG'; scene.render.image_settings.quality=90
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT,'kelaniya_science_mobile.blend'))
 for o in scene.objects:o.select_set(o.type=='MESH')
@@ -332,6 +334,7 @@ report['new_it_center']=layout_info['new_it_center']
 report['current_footprints']=final_footprints
 report['route_adjustments']=route_info
 report['campus_identity']=identity_info
+report['music_stage']=music_stage_info
 report['building_objects']=sum(o.type=='MESH' and o.name.startswith('Repo_') for o in meshes)
 with open(os.path.join(ROOT,'scene_report.json'),'w') as f:json.dump(report,f,indent=2)
 print('SCENE_REPORT',json.dumps({k:v for k,v in report.items() if k!='original_footprints'}),flush=True)

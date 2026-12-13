@@ -2,9 +2,9 @@
   "buildings": 14,
   "palms": 11,
   "shade_trees": 38,
-  "mesh_objects": 152,
-  "triangles": 119081,
-  "material_slots": 184,
+  "mesh_objects": 169,
+  "triangles": 119549,
+  "material_slots": 201,
   "textures": [
     {
       "name": "additional_building_facades.jpg",
@@ -97,7 +97,7 @@
     -180,
     100
   ],
-  "glb_bytes": 9659616,
+  "glb_bytes": 9702148,
   "original_footprints": {
     "Repo_A10": [
       [
@@ -1924,5 +1924,14 @@
     ],
     "logo_resolution": 512,
     "yellow_freestanding_boards_removed": true
+  },
+  "music_stage": {
+    "center_blender_m": [
+      -76,
+      8,
+      0
+    ],
+    "faces_south": true,
+    "triangles": 468
   }
 }

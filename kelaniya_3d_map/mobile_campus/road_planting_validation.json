@@ -1,7 +1,7 @@
 {
   "passed": true,
   "planting_meshes_checked": 8,
-  "projected_vertex_checks": 2712,
+  "projected_vertex_checks": 2648,
   "garden_edging_clear_of_asphalt": true,
   "low_plants_clear_of_asphalt": true
 }

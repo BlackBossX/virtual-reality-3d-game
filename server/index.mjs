@@ -14,7 +14,7 @@ export function createGameServer({root=path.resolve('dist'),allowedOrigins=[],ic
   }
   const send=(id,data)=>{const socket=clients.get(id);if(socket?.readyState===1&&socket.bufferedAmount<256000)socket.send(JSON.stringify(data));};
   const rooms=new RoomService({send});
-  const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.glb':'model/gltf-binary','.ttf':'font/ttf','.jpg':'image/jpeg','.png':'image/png'};
+  const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.glb':'model/gltf-binary','.mp3':'audio/mpeg','.ttf':'font/ttf','.jpg':'image/jpeg','.png':'image/png'};
   const server=http.createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     const url=new URL(req.url,'http://localhost');
