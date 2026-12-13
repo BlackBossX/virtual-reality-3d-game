@@ -20,6 +20,8 @@ export class PartyUI {
     for(const button of document.querySelectorAll('[data-mic]'))button.onclick=()=>this.toggleMic();
     $('enable-sound').onclick=()=>voice.unlock();
     network.addEventListener('room',event=>this.update(event.detail));
+    network.addEventListener('reconnecting',()=>{if(!this.recovering){this.recovering=true;this.reset();this.openSetup();this.busy=true;$('create-team').disabled=true;$('join-team').disabled=true;}$('team-setup-status').textContent='Reconnecting to your team… Your place is reserved for five minutes.';});
+    network.addEventListener('disconnected',event=>{this.recovering=false;this.busy=false;$('create-team').disabled=false;$('join-team').disabled=false;});
     network.addEventListener('disconnected',event=>{this.reset();this.openSetup();$('team-setup-status').textContent=event.detail;});
     voice.addEventListener('change',event=>this.updateVoice(event.detail));
     window.addEventListener('keydown',event=>{
@@ -45,7 +47,7 @@ export class PartyUI {
     for(const child of $('lobby').children)child.inert=true;
     $('player-name').focus();
   }
-  closeSetup(){if(this.busy)return;$('team-setup').hidden=true;for(const child of $('lobby').children)child.inert=false;$('multiplayer').focus();}
+  closeSetup(){if(this.recovering){this.recovering=false;this.busy=false;this.network.cancelRecovery();$('create-team').disabled=false;$('join-team').disabled=false;}if(this.busy)return;$('team-setup').hidden=true;for(const child of $('lobby').children)child.inert=false;$('multiplayer').focus();}
   async enter(type){
     if(this.busy)return;
     const name=$('player-name').value.trim();if(!name){$('team-setup-status').textContent='Enter your name first.';$('player-name').focus();return;}
@@ -54,13 +56,14 @@ export class PartyUI {
     this.busy=true;$('create-team').disabled=true;$('join-team').disabled=true;$('team-setup-status').textContent='Connecting to the room server…';
     try{
       await this.network.request(type,{name,code,character:this.lobby.selected,mic:this.voice.enabled});
-      try{localStorage.setItem('campus-name',name);}catch{}
+      try{localStorage.setItem('campus-name',name);sessionStorage.removeItem('campus-solo');}catch{}
       this.busy=false;this.closeSetup();
     }catch(error){$('team-setup-status').textContent=error.message;}
     finally{this.busy=false;$('create-team').disabled=false;$('join-team').disabled=false;}
   }
   update(room){
     const previous=this.current?.phase;this.current=room;
+    if(this.recovering){this.recovering=false;this.busy=false;$('create-team').disabled=false;$('join-team').disabled=false;this.closeSetup();}
     try{this.voice.sync(room.players);}catch{this.message('This browser does not support voice chat. You can still play.');}
     $('team-room-code').textContent=room.code;$('team-count').textContent=`${room.players.length} / 4 players`;
     $('game-team-code').textContent=`Team ${room.code} · ${room.players.length}/4`;$('game-team').hidden=false;
@@ -82,7 +85,16 @@ export class PartyUI {
     }
     if(room.phase==='waiting'&&previous==='loading'){this.loading=false;this.token++;}
     if(room.phase==='playing'&&previous!=='playing'){
-      this.loading=false;this.visible=false;document.body.classList.remove('in-party');$('party').hidden=true;this.lobby.hide();this.onStart(room);
+      const begin=()=>{this.loading=false;this.visible=false;document.body.classList.remove('in-party');$('party').hidden=true;this.lobby.hide();this.onStart(this.current);};
+      if(previous==='loading'&&this.loading)begin();
+      else {
+        this.visible=true;this.loading=true;document.body.classList.add('in-party');$('party').hidden=false;
+        const token=++this.token;this.message('Restoring your character and campus…');
+        this.prepare(self.character,self.pose,text=>this.message(text),()=>token===this.token).then(async()=>{
+          if(token!==this.token)return;
+          await this.network.request('loaded');if(token===this.token)begin();
+        }).catch(error=>{if(token===this.token){this.message(`Could not restore game: ${error.message}. Reconnect to retry.`);this.loading=false;this.network.socket?.close();}});
+      }
     }
   }
   renderSlots(room){
@@ -95,7 +107,7 @@ export class PartyUI {
       const name=document.createElement('h2');name.textContent=player?`${player.name}${player.id===this.network.id?' (you)':''}`:'Open spot';card.append(name);
       const character=document.createElement('p');character.className='team-character';character.textContent=player?characters[player.character].name:'Invite a friend';card.append(character);
       const state=document.createElement('p');state.className='team-player-state';
-      state.textContent=player?`${room.phase==='loading'?(player.loaded?'Map loaded':'Loading map…'):(player.ready?'Ready':'Not ready')} · ${player.mic?'Mic on':'Mic off'}`:'Waiting to join';
+      state.textContent=player?.connected===false?'Reconnecting… · Spot reserved':player?`${room.phase==='loading'?(player.loaded?'Map loaded':'Loading map…'):(player.ready?'Ready':'Not ready')} · ${player.mic?'Mic on':'Mic off'}`:'Waiting to join';
       if(player?.ready||player?.loaded)state.dataset.ready='true';card.append(state);$('team-slots').append(card);
       if(!player){preview.classList.add('empty-preview');preview.textContent='?';continue;}
       let slot=this.slots.get(player.id);

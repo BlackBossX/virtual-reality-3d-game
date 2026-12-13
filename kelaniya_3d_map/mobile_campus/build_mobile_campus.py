@@ -308,12 +308,15 @@ from apply_additional_facades import apply_scene as apply_additional_facades
 additional_facade_info=apply_additional_facades(ROOT,original_footprints)
 from correct_campus_layout import apply_scene as correct_campus_layout
 layout_info=correct_campus_layout(ROOT,original_footprints)
+from add_mobile_geometry_details import apply_scene as apply_geometry_details
+geometry_detail_info=apply_geometry_details(ROOT,layout_info['current_footprints'])
 scene.render.image_settings.file_format='JPEG'; scene.render.image_settings.quality=90
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT,'kelaniya_science_mobile.blend'))
 for o in scene.objects:o.select_set(o.type=='MESH')
 bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT,'kelaniya_science_mobile.glb'),export_format='GLB',use_selection=True,export_cameras=False,export_lights=False,export_extras=True,export_yup=True,export_texcoords=True,export_normals=True)
 meshes=[o for o in scene.objects if o.type=='MESH']; triangles=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in meshes)
 report={'buildings':len(source_buildings),'palms':len(palms),'shade_trees':len(tree_locations),'mesh_objects':len(meshes),'triangles':triangles,'material_slots':sum(len(o.data.materials) for o in meshes),'textures':[{'name':i.name,'size':list(i.size)} for i in bpy.data.images if i.source=='FILE'],'bounds_m':[X0,X1,Y0,Y1],'glb_bytes':os.path.getsize(os.path.join(ROOT,'kelaniya_science_mobile.glb')),'original_footprints':original_footprints}
+report['geometry_details']=geometry_detail_info
 report['terraces']=terrace_info
 report['reference_facades']=facade_info
 report['additional_reference_facades']=additional_facade_info

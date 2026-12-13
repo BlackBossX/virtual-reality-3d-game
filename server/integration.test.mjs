@@ -36,3 +36,26 @@ test('WebSocket rejects unapproved cross-origin connections',async t=>{
   const port=game.server.address().port;
   await assert.rejects(peer(`ws://127.0.0.1:${port}/room-websocket`,'https://unapproved.example'),/403/);
 });
+
+test('real socket disconnect and refresh restore the same active room and reject token reuse',async t=>{
+  const game=createGameServer();await new Promise(resolve=>game.server.listen(0,'127.0.0.1',resolve));
+  const origin=`http://127.0.0.1:${game.server.address().port}`,url=origin.replace('http:','ws:')+'/room-websocket';
+  const clients=[];t.after(async()=>{for(const c of clients)c.socket.terminate();await game.close();});
+  const a=await peer(url,origin),b=await peer(url,origin);clients.push(a,b);
+  const joined=await a.request('create',{name:'Refresh test',character:3});
+  const room=(await a.waitFor(m=>m.type==='room')).room;
+  await b.request('join',{name:'Teammate',character:0,code:room.code});
+  await a.request('ready',{ready:true});await b.request('ready',{ready:true});await a.request('loaded');await b.request('loaded');
+  await a.waitFor(m=>m.type==='room'&&m.room.phase==='playing');
+  a.send('pose',{pose:{x:18,y:0,z:12,yaw:1.25,animation:'Jump'}});
+  await b.waitFor(m=>m.type==='pose'&&m.pose.x===18);
+  a.socket.close();await b.waitFor(m=>m.type==='room'&&m.room.players.some(p=>p.id===a.id&&p.connected===false));
+  const refreshed=await peer(url,origin);clients.push(refreshed);
+  const resume=await refreshed.request('resume',{token:joined.resumeToken});assert.equal(resume.ok,true);
+  const restored=(await refreshed.waitFor(m=>m.type==='room')).room;
+  assert.equal(restored.code,room.code);assert.equal(restored.phase,'playing');
+  const player=restored.players.find(p=>p.id===refreshed.id);assert.equal(player.character,3);assert.equal(player.pose.x,18);assert.equal(player.pose.yaw,1.25);
+  assert.equal((await refreshed.request('loaded')).ok,true);
+  assert.notEqual(resume.resumeToken,joined.resumeToken);
+  const other=await peer(url,origin);clients.push(other);assert.equal((await other.request('resume',{token:joined.resumeToken})).ok,false);
+});

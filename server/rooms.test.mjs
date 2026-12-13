@@ -2,9 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {RoomService} from './rooms.mjs';
 
-function fixture(){
+function fixture(options={}){
   const messages=new Map();
-  const service=new RoomService({send:(id,data)=>{if(!messages.has(id))messages.set(id,[]);messages.get(id).push(data);}});
+  const service=new RoomService({reconnectTimeout:0,...options,send:(id,data)=>{if(!messages.has(id))messages.set(id,[]);messages.get(id).push(data);}});
   const connect=id=>service.connect(id);
   const act=(client,type,data={})=>{service.handle(client,{type,requestId:Math.random(),...data});return messages.get(client.id)?.at(-1);};
   return {service,connect,act,messages};
@@ -67,4 +67,41 @@ test('all registered characters can join while invalid roster indices are reject
     assert.equal(f.service.rooms.get(a.room)?.players.get('a').character,index);f.service.close();
   }
   const f=fixture(),a=f.connect('a');assert.equal(f.act(a,'create',{name:'Invalid',character:characters.length}).ok,false);f.service.close();
+});
+
+test('refresh resumes the same game, character, slot and pose with a private rotating token',()=>{
+  const f=fixture({reconnectTimeout:300000}),a=f.connect('a'),b=f.connect('b');
+  f.act(a,'create',{name:'Alice',character:2});const code=a.room;
+  const token=a.resumeToken;f.act(b,'join',{...profile,code});
+  const room=f.service.rooms.get(code);
+  for(const p of [a,b])f.act(p,'ready',{ready:true});for(const p of [a,b])f.act(p,'loaded');
+  f.act(a,'pose',{pose:{x:12,y:0,z:8,yaw:1,animation:'Walk'}});
+  const slot=room.players.get('a').slot;f.service.disconnect(a);
+  assert.equal(room.players.get('a').connected,false);assert.equal(room.phase,'playing');
+  const c=f.connect('c');f.act(c,'resume',{token});const restored=room.players.get('c');
+  assert.equal(restored.character,2);assert.equal(restored.slot,slot);assert.equal(restored.pose.x,12);
+  assert.equal(room.hostId,'c');assert.equal(room.players.size,2);assert.equal(restored.connected,true);
+  assert.notEqual(c.resumeToken,token);assert.ok(!JSON.stringify(f.service.snapshot(room)).includes(c.resumeToken));
+  assert.equal(f.act(c,'loaded').ok,true);const intruder=f.connect('d');assert.equal(f.act(intruder,'resume',{token}).ok,false);
+  f.service.close();
+});
+test('explicit leave invalidates recovery and reserved slots count toward capacity',()=>{
+  const f=fixture({reconnectTimeout:300000}),a=f.connect('a');f.act(a,'create',profile);const code=a.room,token=a.resumeToken;
+  f.service.disconnect(a);
+  for(let i=0;i<3;i++)f.act(f.connect('b'+i),'join',{...profile,code});
+  assert.equal(f.act(f.connect('full'),'join',{...profile,code}).ok,false);
+  const restored=f.connect('restored');f.act(restored,'resume',{token});const currentToken=restored.resumeToken;
+  f.act(restored,'leave');assert.equal(f.act(f.connect('nope'),'resume',{token:currentToken}).ok,false);f.service.close();
+});
+test('reserved game expires after the reconnect window',async()=>{
+  const f=fixture({reconnectTimeout:10}),a=f.connect('a');f.act(a,'create',profile);const token=a.resumeToken;
+  f.service.disconnect(a);await new Promise(resolve=>setTimeout(resolve,25));
+  assert.equal(f.service.rooms.size,0);assert.equal(f.act(f.connect('late'),'resume',{token}).ok,false);f.service.close();
+});
+test('disconnected loading players cannot accidentally start the game',()=>{
+  const f=fixture({reconnectTimeout:300000}),a=f.connect('a'),b=f.connect('b');
+  f.act(a,'create',profile);f.act(b,'join',{...profile,code:a.room});const room=f.service.rooms.get(a.room);
+  f.act(a,'ready',{ready:true});f.act(b,'ready',{ready:true});const token=b.resumeToken;
+  f.service.disconnect(b);f.act(a,'loaded');assert.equal(room.phase,'loading');
+  const c=f.connect('c');f.act(c,'resume',{token});f.act(c,'loaded');assert.equal(room.phase,'playing');f.service.close();
 });

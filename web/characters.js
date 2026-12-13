@@ -16,7 +16,7 @@ export function createCharacter(gltf){
   model.traverse(node=>{if(/sword|pistol|weapon|trident|rifle/i.test(node.name))node.visible=false;if(node.isMesh){node.castShadow=true;node.frustumCulled=false;}});
   // Evaluate a neutral pose before measuring skinned geometry.
   const mixer=new THREE.AnimationMixer(model), actions={};
-  for(const name of ['Idle','Walk','Run']){
+  for(const name of ['Idle','Walk','Run','Jump']){
     const clip=gltf.animations.find(clip=>clip.name.split('|').at(-1)===name);
     if(clip)actions[name]=mixer.clipAction(clip);
   }

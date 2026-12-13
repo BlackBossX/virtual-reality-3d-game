@@ -4,10 +4,10 @@ import {loadCharacter,createCharacter} from './characters.js';
 export class RemotePlayers {
   constructor(scene){this.scene=scene;this.players=new Map();}
   sync(room,selfId){
-    const alive=new Set(room.players.filter(player=>player.id!==selfId).map(p=>p.id));
+    const alive=new Set(room.players.filter(player=>player.id!==selfId&&player.connected!==false).map(p=>p.id));
     for(const id of this.players.keys())if(!alive.has(id))this.remove(id);
     for(const player of room.players){
-      if(player.id===selfId)continue;
+      if(player.id===selfId||player.connected===false)continue;
       if(this.players.has(player.id))continue;
       const root=new THREE.Group();this.scene.add(root);
       const data={root,rig:null,target:new THREE.Vector3(player.pose.x,player.pose.y,player.pose.z),yaw:player.pose.yaw,animation:player.pose.animation};
