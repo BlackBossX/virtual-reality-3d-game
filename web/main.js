@@ -15,7 +15,8 @@ import {coverCampus, createSnowfall} from './snow.js';
 import {FestiveLighting} from './festive-lighting.js';
 import {HeadEmotes} from './emotes.js';
 import {bodyActions,emotes} from './social-catalog.mjs';
-import {addCricketPitch} from './cricket-pitch.js';
+import {CricketMatch} from './cricket-pitch.js';
+import {IndoorDjParty} from './dj-party.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world'), scene = new THREE.Scene();
@@ -49,6 +50,8 @@ const keys=new Set(), meshes=[], grounds=[];
 const campusDetails=new CampusDetails();
 const musicShow=new MusicShow();
 const christmasDisplay=new ChristmasDisplay();
+const djParty=new IndoorDjParty();
+const cricketMatch=new CricketMatch();
 const jumpMotion=new JumpMotion();let jumpRequested=false,savedAt=0;
 const runCameraMotion=new RunCameraMotion();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -76,7 +79,7 @@ function loadCampus(onProgress){
     bounds=new THREE.Box3().setFromObject(gltf.scene);
     improveTextures(gltf.scene,renderer);
     coverCampus(gltf.scene);
-    addCricketPitch(gltf.scene,renderer,meshes);
+    cricketMatch.place(gltf.scene,renderer,meshes,avatar);
     // Lawn between the north end of Dharmaloka Hall and the road.
     if(christmasTree){
       const treeRoot=christmasTree.scene;
@@ -96,6 +99,7 @@ function loadCampus(onProgress){
     return addBuildingSigns(scene,renderer,meshes,groundAt).then(()=>{
     const stage=meshes.find(object=>/music[ _]stage/i.test(object.name));
     if(stage){musicShow.place(scene,stage,renderer,lighting);meshes.splice(meshes.indexOf(stage),1);if(grounds.includes(stage))grounds.splice(grounds.indexOf(stage),1);meshes.push(...musicShow.colliders);grounds.push(...musicShow.colliders);}
+    djParty.place(scene,campusRoot,renderer);meshes.push(...djParty.colliders);grounds.push(...djParty.grounds);
     lighting.placeCampus();lighting.build();
     const floor=groundAt(player);if(floor!==null)player.y=floor;
     ready=true;$('start').disabled=false;$('cardboard').disabled=false;$('start').textContent='Resume walking';
@@ -136,6 +140,18 @@ $('close-lobby-info').onclick=()=>{
   $('lobby-options').focus();
 };
 $('jump').onclick=()=>{if(active&&ready)jumpRequested=true;};
+function playCricketTurn(){
+  if(!active||!ready)return;
+  musicShow.unlock();
+  camera.getWorldDirection(direction);
+  const currentHeading=Math.atan2(-direction.x,-direction.z);
+  const role=cricketMatch.role;
+  if(cricketMatch.triggerAction(currentHeading,musicShow.enabled?musicShow.context:null)){
+    bodyAction=role==='bowler'?'Wave':'DanceDisco';
+    actionUntil=performance.now()+650;
+  }
+}
+$('cricket-action').onclick=playCricketTurn;
 $('change-character').onclick=async()=>{try{sessionStorage.removeItem('campus-solo');}catch{}if(network.room)await party.leave();else{pause();$('panel').hidden=true;lobby.show();}};
 function groundAt(point){ray.set(new THREE.Vector3(point.x,point.y+1.2,point.z),down);ray.far=50;const hit=ray.intersectObjects(grounds,false)[0];return hit?hit.point.y:null;}
 function reset(){player.set(spawn.x,spawn.y,spawn.z);const floor=groundAt(player);if(floor!==null)player.y=Math.max(player.y,floor);jumpMotion.reset();runCameraMotion.reset();jumpRequested=false;yaw=0;pitch=0;recenter();}
@@ -157,7 +173,7 @@ async function enableMotion(){
 }
 $('motion').onclick=enableMotion;
 function start(){if(!ready)return;active=true;$('panel').hidden=true;$('help').setAttribute('aria-expanded','false');$('walking').textContent='Walking';$('start').textContent='Resume walking';}
-function pause(){active=false;bodyAction=null;$('social-panel').hidden=true;$('social-toggle').setAttribute('aria-expanded','false');keys.clear();jumpRequested=false;musicShow.silence();christmasDisplay.silence();$('walking').textContent='Paused';}
+function pause(){active=false;bodyAction=null;$('social-panel').hidden=true;$('social-toggle').setAttribute('aria-expanded','false');$('cricket-prompt').hidden=true;keys.clear();jumpRequested=false;musicShow.silence();christmasDisplay.silence();djParty.silence();$('walking').textContent='Paused';}
 function help(){if(lobby.visible||party.visible||!$('team-setup').hidden)return;const show=$('panel').hidden;$('panel').hidden=!show;$('help').setAttribute('aria-expanded',String(show));if(show)pause();}
 async function toggleCardboard(){
   if(!ready||lobby.visible||party.visible)return;
@@ -171,7 +187,7 @@ const showSound=$('show-sound');
 showSound.onclick=()=>{
   musicShow.enabled=!musicShow.enabled;
   showSound.setAttribute('aria-pressed',String(musicShow.enabled));
-  if(musicShow.enabled)musicShow.unlock();else musicShow.silence();
+  if(musicShow.enabled)musicShow.unlock();else{musicShow.silence();djParty.silence();}
 };
 for(const id of ['play','team-ready','start','cardboard'])$(id).addEventListener('click',event=>{
   if(event.isTrusted)musicShow.unlock();
@@ -186,6 +202,7 @@ window.addEventListener('keydown',event=>{
     if(event.code==='KeyN')$('night-mode').click();
     if(event.code==='KeyE'){event.preventDefault();toggleSocial();}
     const number=Number(event.code.replace('Digit',''));if(number>=1&&number<=6){event.preventDefault();if(event.shiftKey)chooseEmote(emotes[number-1]);else chooseAction(bodyActions[number-1]);}
+    if(event.code==='KeyB'&&active){event.preventDefault();playCricketTurn();}
     if(event.code==='Space'&&active)jumpRequested=true;if(event.code==='KeyF'){third=!third;$('view').textContent=third?'Third person':'First person';}
     if(event.code==='KeyC')toggleCardboard();if(event.code==='KeyR')recenter();if(event.code==='Home')reset();if(event.code==='KeyH')help();
     if(event.code==='Escape'){pause();if(cardboard){cardboard=false;document.body.classList.remove('stereo');$('exit').hidden=true;$('divider').hidden=true;resize();}$('panel').hidden=false;$('help').setAttribute('aria-expanded','true');}}
@@ -232,11 +249,26 @@ function frame(time){
   remotePlayers.update(dt);
   headEmotes.update(time,reducedMotion.matches);
   for(const root of headEmotes.items.keys())if(!root.parent)headEmotes.remove(root);
-  lighting.update(dt,player);
+  djParty.update(time,dt,player,active,musicShow.context,musicShow.enabled,reducedMotion.matches);
+  cricketMatch.update(time,dt,player,active,heading,musicShow.context,musicShow.enabled&&!djParty.isInside,reducedMotion.matches);
+  const cricketUi=cricketMatch.getPromptState();
+  const promptEl=$('cricket-prompt');
+  if(cricketUi.visible&&active){
+    promptEl.hidden=false;
+    promptEl.dataset.role=cricketUi.role;
+    $('cricket-key').textContent=cricketUi.key;
+    $('cricket-label').textContent=cricketUi.actionLabel;
+    $('cricket-action').disabled=!cricketUi.ready;
+    $('cricket-score').textContent=cricketUi.score;
+    $('cricket-detail').textContent=cricketUi.detail;
+  }else if(!promptEl.hidden){
+    promptEl.hidden=true;
+  }
+  lighting.update(dt,player,djParty.isInside?1:0);
   campusDetails.update(player,dt,cardboard);
-  musicShow.update(time,player,active,dt);
-  christmasDisplay.update(time,dt,player,active,musicShow.context,reducedMotion.matches);
-  updateSnowfall(player,dt,reducedMotion.matches);
+  musicShow.update(time,player,active&&!djParty.isInside,dt);
+  christmasDisplay.update(time,dt,player,active&&!djParty.isInside,musicShow.context,reducedMotion.matches);
+  updateSnowfall(player,dt,reducedMotion.matches||djParty.isInside);
   if(network.room?.phase==='playing'&&time-sentAt>66){sentAt=time;network.send('pose',{pose:{x:player.x,y:player.y,z:player.z,yaw:avatar.rotation.y,animation}});}
   if(active&&ready&&!network.room&&time-savedAt>500){savedAt=time;try{sessionStorage.setItem('campus-solo',JSON.stringify({character:characterIndex,point:{x:player.x,y:player.y,z:player.z},yaw}));}catch{}}
   const target=player.clone().add(new THREE.Vector3(0,1.65,0));

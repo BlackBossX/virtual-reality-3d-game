@@ -6,6 +6,8 @@
 | --- | --- |
 | `index.html`, `web/style.css` | Character menu, team setup, waiting room and in-game controls |
 | `web/campus-details.mjs` | Distance culling for additive geometry, preserving original shells; shorter cutoff in Cardboard |
+| `web/cricket-pitch.js` | Lowered-field cricket pitch, boundary rope, animated match players, bowler/batter zones and `B` action physics |
+| `web/dj-party.js` | Dharmaloka Hall Bay 7 entrance door, dark club interior, `m3_demo_day_stage` lightning screen, WebAudio DJ mix and indoor dancing crowd |
 | `web/main.js` | Campus loading, local player, cameras, movement and multiplayer integration |
 | `web/lobby.js` | Main-menu 3D scene, character selection and remembered choice |
 | `web/character-catalog.mjs` | Shared roster used by the browser and server-side character validation |
