@@ -1,4 +1,5 @@
 import {randomInt, randomUUID} from 'node:crypto';
+import {characters} from '../web/character-catalog.mjs';
 
 export const SPAWNS = [
   {x:25,y:.06,z:0}, {x:31,y:.06,z:0},
@@ -29,7 +30,7 @@ export class RoomService {
       let room=this.rooms.get(session.room), player=room?.players.get(session.id);
       if(message.type==='create'||message.type==='join') {
         if(room)throw new Error('Leave your current room first.');
-        if(!Number.isInteger(message.character)||message.character<0||message.character>3)throw new Error('Choose a valid character first.');
+        if(!Number.isInteger(message.character)||message.character<0||message.character>=characters.length)throw new Error('Choose a valid character first.');
         if(message.type==='create') {
           if(this.rooms.size>=this.maxRooms)throw new Error('The server is full. Try again later.');
           let code;do {code=Array.from({length:6},()=>ALPHABET[randomInt(ALPHABET.length)]).join('');}while(this.rooms.has(code));

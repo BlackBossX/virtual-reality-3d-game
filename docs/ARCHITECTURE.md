@@ -7,6 +7,7 @@
 | `index.html`, `web/style.css` | Character menu, team setup, waiting room and in-game controls |
 | `web/main.js` | Campus loading, local player, cameras, movement and multiplayer integration |
 | `web/lobby.js` | Main-menu 3D scene, character selection and remembered choice |
+| `web/character-catalog.mjs` | Shared roster used by the browser and server-side character validation |
 | `web/characters.js` | GLB loading/cache, cloned skeletons, normalized character height and animation switching |
 | `web/party.js` | Create/join UI, waiting-room character previews, ready controls, loading and voice status |
 | `web/network.js` | WebSocket connection, request/reply matching, room updates, poses and voice signaling |
@@ -29,9 +30,9 @@ HTTPS serves the application and assets. WebSocket messages synchronize the game
 
 ## Character selection and local rendering
 
-The menu loads the selected GLB and previews its idle animation. Character files are cached, so switching back does not require another download. The selected ID is remembered in local storage; no account is involved.
+The menu loads the selected GLB and previews its idle animation. A transparent interaction area follows the projected preview bounds; horizontal pointer dragging rotates the model, with pointer capture retaining the gesture outside those bounds. Touch scrolling is disabled only over this area. It is also a keyboard-accessible rotation slider, separate from the character-selection arrow keys. Character files are cached, so switching back does not require another download. The selected ID is remembered in local storage; no account is involved.
 
-Each displayed character uses a cloned skeleton so players can animate independently, even if several choose the same model. Characters are normalized to 1.8 metres. The animation mixer blends between idle, walk and run. Historical requests cannot replace a more recently selected preview.
+Each displayed character uses a cloned skeleton so players can animate independently, even if several choose the same model. Characters are normalized to 1.8 metres. The animation mixer blends between idle, walk and run. The ten-entry catalog preserves the original first four indices for compatibility, and the server accepts every catalog entry while retaining the four-player room limit. Historical requests cannot replace a more recently selected preview.
 
 The campus GLB loads when solo play starts or the multiplayer team readies. A successful map load is reused for later sessions in the same page. Cancellation guards prevent an old multiplayer load from changing a newer avatar or spawn after the player leaves.
 

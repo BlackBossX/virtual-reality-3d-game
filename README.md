@@ -10,7 +10,7 @@ A Three.js campus walkthrough of the University of Kelaniya Faculty of Science. 
 
 ## What you can do
 
-- Choose Hoodie, Adventurer, Astronaut or Punk, with an animated preview and remembered character choice.
+- Choose Hoodie, Adventurer, Frog Astronaut, Punk, SWAT, Demon, Panda, Trail Adventurer, Astronaut or Cosmic Astronaut. The selector scrolls through all ten and remembers your choice. Touch or click the character preview and drag horizontally to rotate it; when the preview is keyboard-focused, Left/Right rotate and Home resets the view.
 - Explore alone using **Let’s explore**, or create/join a team using **Play with friends**.
 - Share a six-character room code or an invite link. Rooms allow at most four players; two to four can start.
 - See teammates and their selected characters in the waiting room. Everyone must ready up before the map loads.
@@ -38,7 +38,7 @@ npm start
 
 ## Play with friends
 
-1. Choose your character in the main menu. You can use the character buttons, Left/Right arrows or number keys **1–4**.
+1. Choose your character in the main menu. You can use the character buttons, Left/Right arrows or number keys **1–9**, with **0** selecting the tenth character.
 2. Click **Enable mic** and allow microphone access, or continue muted. Before joining a room, microphone audio is not sent to anyone.
 3. Click **Play with friends**, enter your name, and choose **Create a team**. Friends enter the team code using **Join team**, or open the copied invite link. To change character before joining, return to the character menu.
 4. In the waiting room, check each player's character, ready state and microphone state. Voice starts connecting as teammates join. Duplicate character choices are allowed.
@@ -112,7 +112,7 @@ npm run build
 npm audit
 ```
 
-The static build in `dist/` includes local Three.js files, all four character GLBs and the campus GLB. No CDN is needed for those assets. Running multiplayer still requires the Node room server, whether hosted alongside this build or separately.
+The static build in `dist/` includes local Three.js files, all ten character GLBs and the campus GLB. No CDN is needed for those assets. Running multiplayer still requires the Node room server, whether hosted alongside this build or separately.
 
 Tests cover room capacity, ready/load barriers, distinct spawns, room-scoped signaling, host migration, invalid payloads, cross-origin rejection, disconnects during loading, microphone cancellation and autoplay recovery. Two browser clients were also checked through room joining, map entry and live avatar movement. Automated tests do not verify microphone audio quality or every phone/network combination.
 
@@ -122,4 +122,4 @@ Rooms are held in memory on a single server instance. Restarting the server remo
 
 The outdoor map uses ground raycasts, obstacle rays and camera obstruction checks. These provide basic collision avoidance rather than a full physics capsule. Narrow corners, detailed geometry and performance need device testing. There are no finished interiors or game objectives.
 
-Campus source assets and attribution are documented in [the campus README](kelaniya_3d_map/README.md). Character models are the supplied Quaternius GLBs in `characters/`; the preview and game use their idle, walk and run animations. Included weapon meshes are hidden. Display-font licensing is included in `web/fonts/LICENSE.txt`.
+Campus source assets and attribution are documented in [the campus README](kelaniya_3d_map/README.md). Character models are the supplied Quaternius GLBs in `characters/`; the preview and game use their idle, walk and run animations where available. Included weapon meshes are hidden. Display-font licensing is included in `web/fonts/LICENSE.txt`.
