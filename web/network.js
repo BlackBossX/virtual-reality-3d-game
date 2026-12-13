@@ -28,7 +28,7 @@ export class RoomClient extends EventTarget {
         if(message.type==='replaced'){this.saveToken(null);this.room=null;this.socket?.close();this.emit('disconnected','This session was opened in another connection.');}
         if(message.type==='reply'){if(message.ok&&message.resumeToken)this.saveToken(message.resumeToken);const pending=this.pending.get(message.requestId);if(pending){clearTimeout(pending.timeout);this.pending.delete(message.requestId);message.ok?pending.resolve(message):pending.reject(new Error(message.error));}}
         if(message.type==='room'){this.room=message.room;this.emit('room',message.room);}
-        if(message.type==='pose')this.emit('pose',message);
+        if(message.type==='pose'||message.type==='emote')this.emit(message.type,message);
         if(message.type==='signal')this.emit('signal',message);
       });
       socket.addEventListener('close',()=>{
