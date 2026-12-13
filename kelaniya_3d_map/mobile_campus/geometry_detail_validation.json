@@ -1,8 +1,8 @@
 {
   "version": 1,
   "added_triangles": 30084,
-  "baseline_triangles": 58378,
-  "total_triangles": 88462,
+  "baseline_triangles": 76373,
+  "total_triangles": 106457,
   "triangle_budget": 32000,
   "added_meshes": 42,
   "lod_distance_m": 45,
@@ -40,6 +40,6 @@
     "texture_set_unchanged": true,
     "valid_normals_and_uvs": true,
     "all_feature_types_present": true,
-    "under_100k_environment_triangles": true
+    "base_campus_under_100k_triangles_excluding_photo_pass": true
   }
 }

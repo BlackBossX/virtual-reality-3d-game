@@ -64,3 +64,5 @@ Validation checks confirm the original meshes stay unchanged, repeated applicati
 ## Phone verification still needed
 
 The budget and distance culling are design controls, not a guarantee for every phone. Test four active players, voice and Cardboard on the target devices, including sustained use and thermal throttling. The Blender previews and desktop test results do not establish mobile FPS. If performance drops, reduce the detail distance/budget before increasing renderer pixel ratio or adding dynamic shadows.
+
+The later [photo landmark pass](PHOTO_LANDMARKS.md) adds 17,995 triangles for A8, office and planting refinements. The full campus plus signs is now 112,307 triangles; the earlier pass budgets above describe the base architectural detail stage.

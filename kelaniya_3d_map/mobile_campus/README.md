@@ -91,3 +91,7 @@ Campus footprint provenance remains the same as the source scene: Dulan-Vishwaji
 `add_mobile_geometry_details.py` adds physical window/door surrounds, sills, handles, roof-edge lips, bench armrests and waste bins without modifying the original mesh geometry. The current environment contains 88,462 triangles (30,084 added), 132 exported draw primitives, the same 36 materials and the same 10 embedded images. The GLB is about 6.36 MiB.
 
 The web game reads the added object extras and hides fine detail at distance; base textured shells remain. `verify_geometry_details.py` checks idempotence, mesh preservation, valid geometry and the addition budget. Phone FPS remains unmeasured. See [the full detail guide](../../docs/MOBILE_GEOMETRY.md) and previews `preview_geometry_b1.jpg`, `preview_geometry_a4.jpg`, and `preview_geometry_furniture.jpg`.
+
+## Additional photo landmarks
+
+`refine_photo_landmarks.py` adds A8 facade depth, Thalweta planting, the Faculty of Science office frontage and the A7 courtyard approach. It preserves original shell/road/terrace geometry and adds 17,995 triangles. See [the landmark guide and four previews](../../docs/PHOTO_LANDMARKS.md). `verify_photo_landmarks.py` verifies the repeatable pass, geometry and budgets. The full GLB is 106,457 triangles; game building signs add another 5,850.

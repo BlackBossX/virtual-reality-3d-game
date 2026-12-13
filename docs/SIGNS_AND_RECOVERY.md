@@ -6,7 +6,7 @@ The supplied `Assets/models/board.glb` and `Assets/textures/Dharmaloka Hall.png`
 
 The preparation pass bakes mirrored transforms, welds duplicate vertices, recalculates outward normals, removes a coplanar duplicate face and simplifies small bevels. The sign artwork is cropped out of the supplied image so its white background and illustrated posts do not appear on the physical board. Every sign has its own building name, readable on both sides. Names follow the existing map identifiers; unverified department names are not invented.
 
-All 15 sign frames are merged into one mesh and all name plates into another: two additional draws, one 2048×1024 atlas, 5,850 additional triangles. Combined campus geometry is 94,312 triangles, excluding characters. The previous close-range architectural geometry remains in place. Campus textures use mipmaps and up to 4× anisotropic filtering for clearer surfaces viewed at an angle; this does not invent detail beyond the source images. Phone FPS still needs measurement on target devices.
+All 15 sign frames are merged into one mesh and all name plates into another: two additional draws, one 2048×1024 atlas, 5,850 additional triangles. Combined campus geometry including the subsequent photo landmark pass is 112,307 triangles, excluding characters. The previous close-range architectural geometry remains in place. Campus textures use mipmaps and up to 4× anisotropic filtering for clearer surfaces viewed at an angle; this does not invent detail beyond the source images. Phone FPS still needs measurement on target devices.
 
 Regenerate from the repository root with Blender and Python/Pillow installed:
 

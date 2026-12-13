@@ -310,6 +310,8 @@ from correct_campus_layout import apply_scene as correct_campus_layout
 layout_info=correct_campus_layout(ROOT,original_footprints)
 from add_mobile_geometry_details import apply_scene as apply_geometry_details
 geometry_detail_info=apply_geometry_details(ROOT,layout_info['current_footprints'])
+from refine_photo_landmarks import apply_scene as apply_photo_landmarks
+photo_landmark_info=apply_photo_landmarks(ROOT,layout_info['current_footprints'])
 scene.render.image_settings.file_format='JPEG'; scene.render.image_settings.quality=90
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT,'kelaniya_science_mobile.blend'))
 for o in scene.objects:o.select_set(o.type=='MESH')
@@ -317,6 +319,7 @@ bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT,'kelaniya_science_mobile.gl
 meshes=[o for o in scene.objects if o.type=='MESH']; triangles=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in meshes)
 report={'buildings':len(source_buildings),'palms':len(palms),'shade_trees':len(tree_locations),'mesh_objects':len(meshes),'triangles':triangles,'material_slots':sum(len(o.data.materials) for o in meshes),'textures':[{'name':i.name,'size':list(i.size)} for i in bpy.data.images if i.source=='FILE'],'bounds_m':[X0,X1,Y0,Y1],'glb_bytes':os.path.getsize(os.path.join(ROOT,'kelaniya_science_mobile.glb')),'original_footprints':original_footprints}
 report['geometry_details']=geometry_detail_info
+report['photo_landmarks']=photo_landmark_info
 report['terraces']=terrace_info
 report['reference_facades']=facade_info
 report['additional_reference_facades']=additional_facade_info
@@ -331,3 +334,6 @@ for cam,filename in [(aerial,'preview_aerial.jpg'),(street,'preview_palm_walk.jp
 for name,file in [('Preview_B1_Main_Block','preview_b1_main_block.jpg'),('Preview_IT_Hall','preview_it_hall.jpg'),('Preview_New_IT_Centre','preview_new_it_center.jpg')]:
     scene.camera=bpy.data.objects[name];scene.render.filepath=os.path.join(ROOT,file);bpy.ops.render.render(write_still=True)
 print('BUILD_COMPLETE',flush=True)
+
+for camera_name,filename in [('Preview_Photo_A8','preview_photo_a8.jpg'),('Preview_Photo_Thalweta','preview_photo_thalweta.jpg'),('Preview_Photo_Office','preview_photo_office.jpg'),('Preview_Photo_A7','preview_photo_a7.jpg')]:
+    scene.camera=bpy.data.objects[camera_name];scene.render.filepath=os.path.join(ROOT,filename);bpy.ops.render.render(write_still=True)
