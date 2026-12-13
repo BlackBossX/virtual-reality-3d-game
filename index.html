@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#122c27"><title>Kelaniya · Campus Walk</title><link rel="stylesheet" href="web/style.css"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script></head>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#122c27"><title>Kelaniya · Campus Walk</title><link rel="stylesheet" href="web/style.css?v=carrom-board-view-4"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script></head>
 <body class="in-lobby" data-theatre-video-url="./Assets/Vedio/4K%20Relaxing%20Nature%20Sounds%20-%20Short%20Video%20Clips%20of%20Nature.mp4">
 <canvas id="world" aria-label="3D character preview and University of Kelaniya campus"></canvas>
 <main id="lobby" aria-label="Character selection">
@@ -44,10 +44,35 @@
   </div>
   <button id="cricket-action" type="button"><span class="cricket-letter" id="cricket-key">B</span><span id="cricket-label">Throw ball · Bowl</span></button>
 </aside>
+<aside id="carrom-panel" hidden aria-live="polite" aria-label="Base canteen carrom">
+  <div class="carrom-heading"><strong>BASE CANTEEN · CARROM</strong><span id="carrom-detail"></span></div>
+  <div id="carrom-start" hidden><button id="carrom-two" type="button">Start 2 players</button><button id="carrom-four" type="button">Start 4 players</button></div>
+  <button id="carrom-join" type="button" hidden>Join game</button>
+  <div id="carrom-waiting" hidden><strong id="carrom-turn"></strong></div>
+  <div id="carrom-playing" hidden>
+    <strong id="carrom-score"></strong>
+    <div class="carrom-controls">
+      <button id="carrom-aim-left" type="button" aria-label="Aim left">Aim − · J</button><span id="carrom-aim-value">−90°</span>
+      <button id="carrom-aim-right" type="button" aria-label="Aim right">Aim + · L</button>
+      <button id="carrom-power-down" type="button" aria-label="Reduce shot power">Power − · K</button><span id="carrom-power-value">58%</span>
+      <button id="carrom-power-up" type="button" aria-label="Increase shot power">Power + · I</button>
+      <button id="carrom-strike" type="button">Strike · Space</button>
+    </div>
+  </div>
+  <button id="carrom-close" type="button" hidden>End game</button>
+</aside>
+<button id="carrom-leave-view" type="button" hidden>← Leave carrom game</button>
+<nav id="carrom-board-controls" hidden aria-label="Carrom board controls">
+  <button id="carrom-view-aim-left" type="button" aria-label="Aim left">Aim − · J</button>
+  <button id="carrom-view-aim-right" type="button" aria-label="Aim right">Aim + · L</button>
+  <button id="carrom-view-power-down" type="button" aria-label="Reduce shot power">Power − · K</button>
+  <button id="carrom-view-power-up" type="button" aria-label="Increase shot power">Power + · I</button>
+  <button id="carrom-view-strike" type="button">Strike · Space</button>
+</nav>
 <aside id="game-team" hidden aria-label="Team and voice controls"><strong id="game-team-code"></strong><div><button data-mic aria-pressed="false">Enable mic · M</button><button id="leave-game-team">Leave team</button></div><p id="game-voice-status" role="status"></p></aside>
 <button id="enable-sound" hidden>Enable sound</button><div id="remote-audio" hidden></div>
 <header><div><strong>Kelaniya</strong><span>Faculty of Science · Campus walk</span></div><button id="help" aria-expanded="false">Controls <kbd>H</kbd></button></header>
 <section hidden id="panel" aria-label="Walkthrough controls"><h1>A walk through campus.</h1><p>Explore on foot. Look around with your phone, move with your keyboard.</p><div class="actions"><button id="start" disabled>Loading campus…</button><button id="cardboard" disabled>Enter Cardboard</button></div><p id="status" role="status" aria-live="polite">Preparing the campus model…</p><dl><div><dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Forward / backward</dd></div><div><dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Step left / right</dd></div><div><dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Look around without sensors</dd></div><div><dt><kbd>Space</kbd></dt><dd>Jump</dd></div><div><dt><kbd>B</kbd></dt><dd>Bowl, bat, run or catch at the cricket pitch</dd></div><div><dt><kbd>T</kbd></dt><dd>Sit in an auditorium seat or stand up</dd></div><div><dt><kbd>F</kbd> / <kbd>C</kbd></dt><dd>Switch view / Cardboard</dd></div><div><dt><kbd>R</kbd> / <kbd>Home</kbd></dt><dd>Recenter head / reset position</dd></div><div><dt><kbd>Esc</kbd> / <kbd>H</kbd></dt><dd>Pause / show controls</dd></div></dl><div class="actions"><button id="motion">Enable head tracking</button><button id="show-sound" aria-pressed="true">Stage music</button><button id="change-character">Change character</button></div><p class="note">Phone motion needs HTTPS and sensor permission. Use a USB or Bluetooth keyboard. Hold your phone in landscape inside the viewer.</p></section>
 <footer><span id="view">Third person</span><span id="tracking">Keyboard look</span><span id="walking">Paused</span><span id="mic-state">Mic off</span></footer>
 <button id="exit" hidden>Exit Cardboard</button><div id="divider" hidden></div><div id="rotate" hidden>Turn your phone sideways for Cardboard.</div>
-<script type="module" src="web/main.js?v=auditorium-video-h264-3"></script></body></html>
+<script type="module" src="web/main.js?v=carrom-board-view-4"></script></body></html>

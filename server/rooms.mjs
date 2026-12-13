@@ -49,7 +49,7 @@ export class RoomService {
         if(message.type==='create') {
           if(this.rooms.size>=this.maxRooms)throw new Error('The server is full. Try again later.');
           let code;do {code=Array.from({length:6},()=>ALPHABET[randomInt(ALPHABET.length)]).join('');}while(this.rooms.has(code));
-          room={code,hostId:session.id,phase:'waiting',players:new Map(),timer:null,error:null};
+          room={code,hostId:session.id,phase:'waiting',players:new Map(),timer:null,error:null,carrom:null};
           this.rooms.set(code,room);
         }else {
           const code=String(message.code??'').trim().toUpperCase();
@@ -100,6 +100,67 @@ export class RoomService {
         if(room.phase!=='playing'||!emotes.includes(message.emote))return;
         const now=Date.now();if(now-(player.lastEmoteAt||0)<500)return;
         player.lastEmoteAt=now;this.broadcast(room,{type:'emote',id:session.id,emote:message.emote},session.id);return;
+      }
+      if(message.type==='carrom') {
+        if(room.phase!=='playing')return;
+        const event=message.event;
+        if(!event||typeof event!=='object'||Array.isArray(event))return;
+        const keys=Object.keys(event);
+        const atCanteen=player.pose.x>=-92&&player.pose.x<=-71&&player.pose.z>=47&&player.pose.z<=68;
+        const sendEvent=payload=>this.broadcast(room,{type:'carrom',id:session.id,event:payload},session.id);
+        if(event.k==='open') {
+          if(keys.length!==2||!keys.includes('k')||!keys.includes('m')||![2,4].includes(event.m)
+            ||!atCanteen||room.carrom)return;
+          room.carrom={mode:event.m,host:session.id,players:[session.id],turn:0,moving:false,lastSyncAt:0};
+          sendEvent({k:'open',m:event.m,host:session.id,players:[session.id]});return;
+        }
+        const game=room.carrom;
+        if(!game)return;
+        if(event.k==='join') {
+          if(keys.length!==1||!atCanteen||game.players.includes(session.id)
+            ||game.players.length>=game.mode)return;
+          game.players.push(session.id);
+          sendEvent({k:'join',players:[...game.players],started:game.players.length===game.mode});return;
+        }
+        if(event.k==='shot') {
+          if(keys.length!==5||!['k','x','z','a','p'].every(key=>keys.includes(key))||!atCanteen
+            ||!game.players.length||game.players[game.turn]!==session.id
+            ||!Array.isArray(game.players)||game.players.length!==game.mode||game.moving)return;
+          const index=game.turn;
+          const side=game.mode===2?index*2:index;
+          const expected=side===0?[0,0.756]:side===1?[-0.756,0]:side===2?[0,-0.756]:[0.756,0];
+          if(![event.x,event.z,event.a,event.p].every(Number.isFinite)
+            ||Math.abs(event.x-expected[0])>0.02||Math.abs(event.z-expected[1])>0.02
+            ||Math.abs(event.a)>Math.PI||event.p<0.25||event.p>0.9)return;
+          game.turn=(game.turn+1)%game.mode;game.moving=true;
+          sendEvent({k:'shot',x:event.x,z:event.z,a:event.a,p:event.p,turn:game.turn});return;
+        }
+        if(event.k==='sync') {
+          if(keys.length!==4||!['k','b','s','m'].every(key=>keys.includes(key))||!atCanteen
+            ||session.id!==game.host||!game.players.length||game.players.length!==game.mode
+            ||!Array.isArray(event.b)||event.b.length!==10
+            ||event.b.some(token=>!Array.isArray(token)||token.length!==5
+              ||!token.every(Number.isFinite)||Math.abs(token[0])>1.3||Math.abs(token[1])>1.3
+              ||Math.abs(token[2])>15||Math.abs(token[3])>15||![0,1].includes(token[4]))
+            ||!Array.isArray(event.s)||event.s.length!==4
+            ||event.s.some(score=>!Number.isSafeInteger(score)||score<0||score>9)
+            ||typeof event.m!=='boolean'||JSON.stringify(event).length>1800)return;
+          const now=Date.now();
+          if(now-(game.lastSyncAt||0)<80)return;
+          game.lastSyncAt=now;game.moving=event.m;
+          sendEvent(event);return;
+        }
+        if(event.k==='leave') {
+          if(keys.length!==1||!game.players.includes(session.id))return;
+          room.carrom=null;
+          this.broadcast(room,{type:'carrom',id:session.id,event:{k:'reset'}},session.id);
+          return;
+        }
+        if(event.k==='close') {
+          if(keys.length!==1||session.id!==game.host)return;
+          room.carrom=null;this.broadcast(room,{type:'carrom',id:session.id,event:{k:'reset'}},session.id);return;
+        }
+        return;
       }
       if(message.type==='cricket') {
         if(room.phase!=='playing')return;
@@ -154,6 +215,10 @@ export class RoomService {
     clearTimeout(session.expiry);this.resumeSessions.delete(session.resumeToken);session.resumeToken=null;
     const room=this.rooms.get(session.room);session.room=null;
     if(!room)return;
+    if(room.carrom) {
+      room.carrom=null;
+      this.broadcast(room,{type:'carrom',id:session.id,event:{k:'reset'}},session.id);
+    }
     room.players.delete(session.id);
     if(!room.players.size){clearTimeout(room.timer);this.rooms.delete(room.code);return;}
     if(room.hostId===session.id)room.hostId=room.players.keys().next().value;
@@ -165,6 +230,10 @@ export class RoomService {
     this.sessions.delete(session.id);
     const room=this.rooms.get(session.room),player=room?.players.get(session.id);
     if(!player)return;
+    if(room.carrom) {
+      room.carrom=null;
+      this.broadcast(room,{type:'carrom',id:session.id,event:{k:'reset'}},session.id);
+    }
     if(!this.reconnectTimeout){this.leave(session);return;}
     player.connected=false;player.mic=false;
     if(room.phase!=='playing'){player.loaded=false;player.ready=false;}

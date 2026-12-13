@@ -8,6 +8,7 @@
 | `web/campus-details.mjs` | Distance culling for additive geometry, preserving original shells; shorter cutoff in Cardboard |
 | `web/bench-seating.mjs` | Finds two seat slots per exported timber bench and reserves nearby open slots against seated room poses |
 | `web/campus-bike-park.mjs` | Batched, distance-culled two-bike rack on the lawn by the long hall |
+| `web/campus-carrom.mjs` | Walk-in base-canteen carrom room, board physics, turns and synchronized state |
 | `web/cricket-pitch.js` | Lowered-field cricket pitch, compact nearby scorecard, animated match players, bowler/batter/fielding zones, ball physics and multiplayer match state |
 | `web/dj-party.js` | Dharmaloka Hall Bay 7 entrance door, dark club interior, `m3_demo_day_stage` lightning screen, supplied WebAudio DJ track and indoor dancing crowd |
 | `web/main.js` | Campus loading, local player, cameras, movement and multiplayer integration |
@@ -15,7 +16,7 @@
 | `web/character-catalog.mjs` | Shared roster used by the browser and server-side character validation |
 | `web/characters.js` | GLB loading/cache, cloned skeletons, normalized character height and animation switching |
 | `web/party.js` | Create/join UI, waiting-room character previews, ready controls, loading and voice status |
-| `web/network.js` | WebSocket connection, request/reply matching, room updates, poses and voice signaling |
+| `web/network.js` | WebSocket connection, request/reply matching, room updates, poses, carrom/cricket events and voice signaling |
 | `web/remote-players.js` | Teammate models, name labels, position/rotation interpolation and animation |
 | `web/voice.js` | Microphone permission, mute, WebRTC peers, audio playback and cleanup |
 | `server/index.mjs` | HTTP assets, health endpoint, WebSocket upgrades, origin checks and ICE configuration |
@@ -79,6 +80,12 @@ The scorecard is restricted to the pitch vicinity and hidden on asphalt, so it d
 ## Multiplayer cricket
 
 The cricket pitch remains a local AI match in solo play. In a room, the room host advances the shared ball and score and broadcasts validated snapshots over the room WebSocket. A teammate can bowl from the bowler crease, another can swing and tap **B** to run while the ball is in play, and a nearby fielder can press **B** to attempt a catch. Room relays are limited to playing-room members and reject malformed or high-rate cricket events. As with movement, match actions are client-originated and are not a server-authoritative anti-cheat simulation.
+
+## Base canteen carrom
+
+The base-canteen room is placed from the verified canteen facade and floor bounds; a small opening is cut in the existing wall so players can walk in without removing the exterior shell. The board and low-cost tokens are runtime geometry. In an active multiplayer room, a nearby player starts a two- or four-player match and other room members join at the board. Turns, shot ranges, canteen position, event shape and host-only state snapshots are checked by the room server. The opener simulates the board and synchronizes its token positions and scores; this is a lightweight multiplayer relay, not server-authoritative physics or anti-cheat.
+
+Starting a match switches participants to a dedicated orthographic board view: unrelated campus geometry and avatars are hidden, and a direction arrow on the board grows with shot power. Compact touch controls remain available alongside **J/L**, **K/I** and **Space** keyboard controls. **Leave carrom game** resets the current board match but keeps the player in the multiplayer room. Two-player matches use opposite board sides; four-player matches rotate around the board.
 
 ## Voice lifecycle
 

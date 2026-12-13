@@ -31,6 +31,28 @@
 @media(max-height:650px) and (min-width:651px){.lobby-social{top:12px}.team-preview{height:130px}#party{padding:18px;gap:12px}.team-invite{padding:8px 20px}.party-top h1{font-size:28px}.party-controls .game-button{min-height:42px;font-size:18px}.team-player h2{font-size:16px}.team-player p{padding:4px 8px}}
 @media(max-width:650px){.lobby-social p{display:block;position:fixed;left:16px;right:16px;bottom:2px;max-height:42px;overflow:auto;font-size:11px;text-align:center}.menu-actions{bottom:52px}}
 
+#carrom-panel{position:fixed;z-index:7;left:50%;bottom:74px;transform:translateX(-50%);width:min(540px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;padding:12px;background:#16352ff2;border:2px solid #e6c77e;border-radius:10px;box-shadow:0 10px 28px #061c1775}
+.carrom-heading{display:flex;flex-direction:column;gap:3px}.carrom-heading strong{font-size:13px;color:#ffe4ac}.carrom-heading span,#carrom-turn{font-size:12px;color:#e0eadc}
+#carrom-start{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.carrom-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#carrom-panel button{min-height:40px;padding:6px 8px;font-size:12px;touch-action:manipulation}
+#carrom-join,#carrom-strike{background:#efb765;border-color:#ffe4ac;color:#1e3330;font-weight:700}
+#carrom-playing{display:flex;flex-direction:column;gap:7px}
+#carrom-playing>strong{font-size:13px;color:#f8efd4}
+.carrom-controls{align-items:center;text-align:center}
+.carrom-controls span{font-size:12px;font-variant-numeric:tabular-nums}
+#carrom-strike{grid-column:span 3}
+.stereo #carrom-panel{bottom:12px;width:min(540px,calc(100% - 16px));padding:8px}
+@media(max-width:650px){#carrom-panel{bottom:70px;padding:9px;gap:6px}#carrom-panel button{min-height:42px;padding:5px 4px;font-size:11px}.carrom-heading strong{font-size:12px}.carrom-heading span,#carrom-turn{font-size:11px}.stereo #carrom-panel{bottom:8px}}
+
+body.carrom-board-view header,body.carrom-board-view footer,body.carrom-board-view #panel,body.carrom-board-view #social-controls,body.carrom-board-view #game-team,body.carrom-board-view #enable-sound,body.carrom-board-view #jump,body.carrom-board-view #bench-action,body.carrom-board-view #auditorium-seat,body.carrom-board-view #cricket-prompt,body.carrom-board-view #carrom-panel{display:none!important}
+#carrom-leave-view{position:fixed;z-index:12;left:16px;top:50%;transform:translateY(-50%);min-height:44px;background:#16352f;color:#f8efd4;border:2px solid #e6c77e;border-radius:8px;padding:9px 13px;touch-action:manipulation}
+#carrom-board-controls{position:fixed;z-index:12;right:16px;bottom:16px;display:grid;grid-template-columns:repeat(2,minmax(82px,auto));gap:6px}
+#carrom-board-controls button{min-height:42px;padding:7px 10px;background:#16352fd9;border-color:#e6c77e;color:#f8efd4;font-size:12px;touch-action:manipulation}
+#carrom-board-controls #carrom-view-strike{grid-column:span 2;background:#efb765;border-color:#ffe4ac;color:#1e3330;font-weight:700}
+#carrom-board-controls button:disabled{opacity:.55}
+@media(max-width:650px){#carrom-leave-view{left:8px;padding:7px 9px;font-size:12px;min-height:42px}#carrom-board-controls{right:8px;bottom:8px;grid-template-columns:repeat(2,minmax(74px,auto));gap:4px}#carrom-board-controls button{padding:5px 6px;min-height:40px;font-size:11px}}
+
 /* The roster can grow while four readable choices remain visible at once. */
 #character-choices{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 36px)/4);overflow-x:auto;min-width:0;scroll-snap-type:x mandatory;padding:4px;scroll-padding:4px}
 .character-choice{scroll-snap-align:start;min-width:0;white-space:normal}

@@ -27,12 +27,6 @@ const ROOM_FRONT = -0.08;
 const ROOM_BACK = -14.25;
 const ROOM_FLOOR = 0.18;
 const ROOM_CEILING = 5.85;
-const CUT_REGIONS = [
-  {minX: -1e4, maxX: -DOOR_HALF_WIDTH, minY: -1e4, maxY: 1e4},
-  {minX: DOOR_HALF_WIDTH, maxX: 1e4, minY: -1e4, maxY: 1e4},
-  {minX: -DOOR_HALF_WIDTH, maxX: DOOR_HALF_WIDTH, minY: DOOR_TOP, maxY: 1e4},
-  {minX: -DOOR_HALF_WIDTH, maxX: DOOR_HALF_WIDTH, minY: -1e4, maxY: DOOR_BOTTOM},
-];
 const clamp = THREE.MathUtils.clamp;
 
 function readVertex(geometry, index, matrix) {
@@ -90,7 +84,17 @@ function triangleMaterialIndex(groups, elementOffset) {
   return group?.materialIndex ?? 0;
 }
 
-export function cutAuditoriumDoorway(mesh, worldToDoor, {minZ = -0.16, maxZ = 0.16, required = true} = {}) {
+export function cutWallOpening(mesh, worldToDoor, {halfWidth, bottom, top, minZ = -0.16, maxZ = 0.16, required = true} = {}) {
+  if (![halfWidth, bottom, top, minZ, maxZ].every(Number.isFinite)
+    || halfWidth <= 0 || bottom < 0 || top <= bottom || maxZ <= minZ) {
+    throw new Error('Wall opening dimensions must be finite and positive');
+  }
+  const cutRegions = [
+    {minX: -1e4, maxX: -halfWidth, minY: -1e4, maxY: 1e4},
+    {minX: halfWidth, maxX: 1e4, minY: -1e4, maxY: 1e4},
+    {minX: -halfWidth, maxX: halfWidth, minY: top, maxY: 1e4},
+    {minX: -halfWidth, maxX: halfWidth, minY: -1e4, maxY: bottom},
+  ];
   const source = mesh.geometry;
   const position = source.attributes.position;
   if (!position || position.itemSize < 3) throw new Error(`Missing positions on ${mesh.name}`);
@@ -120,13 +124,13 @@ export function cutAuditoriumDoorway(mesh, worldToDoor, {minZ = -0.16, maxZ = 0.
     const minY = Math.min(a.y, b.y, c.y), maxY = Math.max(a.y, b.y, c.y);
     const minFaceZ = Math.min(a.z, b.z, c.z), maxFaceZ = Math.max(a.z, b.z, c.z);
     const intersectsOpening =
-      maxX > -DOOR_HALF_WIDTH && minX < DOOR_HALF_WIDTH &&
-      maxY > DOOR_BOTTOM && minY < DOOR_TOP;
+      maxX > -halfWidth && minX < halfWidth &&
+      maxY > bottom && minY < top;
     const materialIndex = triangleMaterialIndex(source.groups, offset);
 
     if (Math.abs(normal.z) > 0.98 && minFaceZ >= minZ && maxFaceZ <= maxZ && intersectsOpening) {
       removed++;
-      for (const region of CUT_REGIONS) {
+      for (const region of cutRegions) {
         const polygon = clipToRectangle(vertices, region);
         for (let i = 1; i < polygon.length - 1; i++) {
           addTriangle(polygon[0], polygon[i], polygon[i + 1], materialIndex);
@@ -162,6 +166,15 @@ export function cutAuditoriumDoorway(mesh, worldToDoor, {minZ = -0.16, maxZ = 0.
   result.computeBoundingSphere();
   mesh.geometry = result;
   return removed;
+}
+
+export function cutAuditoriumDoorway(mesh, worldToDoor, options = {}) {
+  return cutWallOpening(mesh, worldToDoor, {
+    halfWidth: DOOR_HALF_WIDTH,
+    bottom: DOOR_BOTTOM,
+    top: DOOR_TOP,
+    ...options,
+  });
 }
 
 function findProjectionUvMap(mesh, worldToDoor) {
