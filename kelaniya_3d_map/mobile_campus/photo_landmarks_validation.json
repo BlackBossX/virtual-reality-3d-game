@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "baseline_triangles": 95747,
+  "added_triangles": 17956,
+  "total_triangles": 113703,
+  "triangle_budget": 19000,
+  "added_meshes": 50,
+  "features": {
+    "a8_floors": 7,
+    "a8_broad_fins": true,
+    "a8_projecting_glazed_tower": true,
+    "office_violet_columns": 5,
+    "office_blue_roofline": true,
+    "avenue_shade_trees": 6,
+    "new_avenue_palms": 4,
+    "office_palms": 2,
+    "a7_spreading_tree": true,
+    "shrubs": 84,
+    "flags_added": 0
+  },
+  "positions": [
+    {
+      "name": "Faculty office frontage",
+      "blender_position": [
+        45.5635986328125,
+        46.17543029785156,
+        0.0
+      ],
+      "outward_normal": [
+        0.9723405241966248,
+        0.23356778919696808,
+        0.0
+      ]
+    },
+    {
+      "name": "Thalweta tree",
+      "blender_position": [
+        -22,
+        -17,
+        -0.019999980926513672
+      ],
+      "trunk_clear_of_buildings": true
+    },
+    {
+      "name": "Thalweta tree",
+      "blender_position": [
+        -7,
+        -17,
+        -0.019999980926513672
+      ],
+      "trunk_clear_of_buildings": true
+    },
+    {
+      "name": "Thalweta tree",
+      "blender_position": [
+        14,
+        -9.0,
+        -0.019999980926513672
+      ],
+      "trunk_clear_of_buildings": true
+    },
+    {
+      "name": "Thalweta tree",
+      "blender_position": [
+        38,
+        -4.8,
+        -0.005000114440917969
+      ],
+      "trunk_clear_of_buildings": true
+    },
+    {
+      "name": "Thalweta tree",
+      "blender_position": [
+        20,
+        9.4,
+        -0.01999974250793457
+      ],
+      "trunk_clear_of_buildings": true
+    },
+    {
+      "name": "Thalweta tree",
+      "blender_position": [
+        44,
+        15.0,
+        -0.019999980926513672
+      ],
+      "trunk_clear_of_buildings": true
+    },
+    {
+      "name": "Thalweta_palms palm",
+      "blender_position": [
+        -13,
+        -11.1,
+        -0.019999980926513672
+      ]
+    },
+    {
+      "name": "Thalweta_palms palm",
+      "blender_position": [
+        -28,
+        -14.7,
+        -0.019999980926513672
+      ]
+    },
+    {
+      "name": "Thalweta_palms palm",
+      "blender_position": [
+        -12,
+        1.6,
+        -0.019999980926513672
+      ]
+    },
+    {
+      "name": "Thalweta_palms palm",
+      "blender_position": [
+        -27,
+        -1.9,
+        -0.019999980926513672
+      ]
+    },
+    {
+      "name": "A7_rain_tree tree",
+      "blender_position": [
+        -40,
+        -115.5,
+        -0.019999980926513672
+      ],
+      "trunk_clear_of_buildings": true
+    },
+    {
+      "name": "Office_garden palm",
+      "blender_position": [
+        49.17926025390625,
+        54.243080139160156,
+        -0.019999980926513672
+      ]
+    },
+    {
+      "name": "Office_garden palm",
+      "blender_position": [
+        52.44921112060547,
+        40.63031005859375,
+        -0.01999974250793457
+      ]
+    },
+    {
+      "name": "A8_foreground tree",
+      "blender_position": [
+        -64.0,
+        -108.0,
+        -0.019999980926513672
+      ],
+      "trunk_clear_of_buildings": true
+    }
+  ],
+  "original_meshes_preserved": true,
+  "phone_fps_tested": false,
+  "fidelity": "Photo-informed geometry; dimensions and occluded sides estimated",
+  "checks": {
+    "passed": true,
+    "generation_is_repeatable": true,
+    "original_shells_roads_and_terraces_unchanged": true,
+    "valid_geometry_uvs_and_normals": true,
+    "same_texture_set_on_reapply": true,
+    "photo_pass_within_19k_triangle_budget": true,
+    "campus_with_signs_under_121k_triangles": true,
+    "no_flags_added": true,
+    "phone_fps_tested": false
+  }
+}

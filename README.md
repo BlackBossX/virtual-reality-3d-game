@@ -114,7 +114,13 @@ npm audit
 
 The static build in `dist/` includes local Three.js files, all ten character GLBs and the campus GLB. No CDN is needed for those assets. Running multiplayer still requires the Node room server, whether hosted alongside this build or separately.
 
-Tests cover room capacity, ready/load barriers, distinct spawns, room-scoped signaling, host migration, invalid payloads, cross-origin rejection, disconnects during loading, microphone cancellation and autoplay recovery. Two browser clients were also checked through room joining, map entry and live avatar movement. Automated tests do not verify microphone audio quality or every phone/network combination.
+Tests cover room capacity, ready/load barriers, distinct spawns, room-scoped signaling, host migration, invalid payloads, cross-origin rejection, disconnects during loading, private token recovery/expiry, real socket reconnection, jumping, microphone cancellation and autoplay recovery. Two browser clients were also checked through room joining, map entry and live avatar movement. Automated tests do not verify microphone audio quality or every phone/network combination.
+
+## Close-range geometry
+
+The campus now has physical window surrounds and sills, door frames and handles, roof-edge accents, bench armrests and waste bins. Fine detail is batched and distance-limited while the original textured shells remain visible. The base campus GLB is **88,462 triangles** (119,553 including the building signs and photo refinements below). The architectural detail pass adds no textures or materials; this is a controlled budget, not a measured mobile FPS claim.
+
+See [mobile geometry details, previews and regeneration](docs/MOBILE_GEOMETRY.md).
 
 ## Scope and assets
 
@@ -123,3 +129,13 @@ Rooms are held in memory on a single server instance. Restarting the server remo
 The outdoor map uses ground raycasts, obstacle rays and camera obstruction checks. These provide basic collision avoidance rather than a full physics capsule. Narrow corners, detailed geometry and performance need device testing. There are no finished interiors or game objectives.
 
 Campus source assets and attribution are documented in [the campus README](kelaniya_3d_map/README.md). Character models are the supplied Quaternius GLBs in `characters/`; the preview and game use their idle, walk and run animations where available. Included weapon meshes are hidden. Display-font licensing is included in `web/fonts/LICENSE.txt`.
+
+### Building signs, jumping and returning to a game
+
+Every campus building now has a named board using the supplied sign model and artwork. Press **Space** (or tap **Jump**) to jump. Multiplayer spawns are spread across four campus areas. Refreshing restores your game in the same tab; dropped connections reserve your place for five minutes. Enable the mic again after reconnecting. See [signs and session recovery](docs/SIGNS_AND_RECOVERY.md) for asset preparation, mobile budgets and recovery limits.
+
+### Photo-referenced landmarks and planting
+
+A8 now has broader red fins, recessed window geometry and a projecting gold-framed glass tower. Thalweta has additional palms, spreading shade trees and low planting, without flags. The marked office corner has a blue-and-violet entrance frontage, and the A7 approach has a planted tree island and paving. See [photo landmarks and previews](docs/PHOTO_LANDMARKS.md) for locations, regeneration and the mobile budget.
+
+See [road and canteen layout corrections](docs/ROAD_REPAIRS.md) for clean intersections, the extended canteen road, lower canteen level and relocated auditorium tree.

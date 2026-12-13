@@ -85,3 +85,15 @@ The upper ground surface is at Blender Z=−0.02 (Three.js Y=−0.02), the playi
 Run all four texture-generation scripts with Python/Pillow, then run the build script with Blender's background Python interpreter. No downloading of image assets or third-party Blender add-ons is needed.
 
 Campus footprint provenance remains the same as the source scene: Dulan-Vishwajith/University-3D-Map and OpenStreetMap contributors. See the parent README for source links and attribution. The new textures are generated locally by the included script.
+
+## Mobile geometric detail pass
+
+`add_mobile_geometry_details.py` adds physical window/door surrounds, sills, handles, roof-edge lips, bench armrests and waste bins without modifying the original mesh geometry. The current environment contains 88,462 triangles (30,084 added), 132 exported draw primitives, the same 36 materials and the same 10 embedded images. The GLB is about 6.36 MiB.
+
+The web game reads the added object extras and hides fine detail at distance; base textured shells remain. `verify_geometry_details.py` checks idempotence, mesh preservation, valid geometry and the addition budget. Phone FPS remains unmeasured. See [the full detail guide](../../docs/MOBILE_GEOMETRY.md) and previews `preview_geometry_b1.jpg`, `preview_geometry_a4.jpg`, and `preview_geometry_furniture.jpg`.
+
+## Additional photo landmarks
+
+`refine_photo_landmarks.py` adds A8 facade depth, Thalweta planting, the Faculty of Science office frontage and the A7 courtyard approach. It preserves original shell/road/terrace geometry and adds 17,956 triangles. See [the landmark guide and four previews](../../docs/PHOTO_LANDMARKS.md). `verify_photo_landmarks.py` verifies the repeatable pass, geometry and budgets. The full GLB is 113,703 triangles; game building signs add another 5,850.
+
+See [road and canteen layout corrections](../../docs/ROAD_REPAIRS.md) for clean intersections, the extended canteen road, lower canteen level and relocated auditorium tree.

@@ -2,19 +2,19 @@ import {randomInt, randomUUID} from 'node:crypto';
 import {characters} from '../web/character-catalog.mjs';
 
 export const SPAWNS = [
-  {x:25,y:.06,z:0}, {x:31,y:.06,z:0},
-  {x:19,y:.06,z:0}, {x:37,y:.06,z:0},
+  {x:25,y:.06,z:0}, {x:5,y:.06,z:70},
+  {x:-70,y:.06,z:10}, {x:55,y:.06,z:105},
 ];
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const safeName = value => String(value ?? '').replace(/[\p{C}<>]/gu,'').trim().slice(0,24) || 'Explorer';
 
 export class RoomService {
-  constructor({send, maxRooms=100, loadTimeout=90000}) {
-    this.send=send; this.maxRooms=maxRooms; this.loadTimeout=loadTimeout;
+  constructor({send, maxRooms=100, loadTimeout=90000, reconnectTimeout=300000}) {
+    this.send=send; this.maxRooms=maxRooms; this.loadTimeout=loadTimeout; this.reconnectTimeout=reconnectTimeout; this.resumeSessions=new Map();
     this.rooms=new Map(); this.sessions=new Map();
   }
   connect(id=randomUUID()) {
-    const session={id,room:null}; this.sessions.set(id,session); return session;
+    const session={id,room:null,resumeToken:null,expiry:null}; this.sessions.set(id,session); return session;
   }
   snapshot(room) {
     return {code:room.code,phase:room.phase,hostId:room.hostId,error:room.error,
@@ -28,6 +28,20 @@ export class RoomService {
     const reply=data=>this.send(session.id,{type:'reply',requestId:message.requestId,...data});
     try {
       let room=this.rooms.get(session.room), player=room?.players.get(session.id);
+      if(message.type==='resume') {
+        if(room)throw new Error('Leave your current room first.');
+        const old=this.resumeSessions.get(message.token);
+        room=old&&this.rooms.get(old.room);player=room?.players.get(old.id);
+        if(!room||!player)throw new Error('Your saved session expired or the server restarted. Join a new team.');
+        clearTimeout(old.expiry);this.resumeSessions.delete(old.resumeToken);
+        room.players.delete(old.id);if(room.hostId===old.id)room.hostId=session.id;
+        this.send(old.id,{type:'replaced'});old.room=null;old.resumeToken=null;
+        this.sessions.delete(old.id);
+        player.id=session.id;player.connected=true;player.loaded=false;player.mic=false;
+        room.players.set(session.id,player);session.room=room.code;
+        session.resumeToken=randomUUID();this.resumeSessions.set(session.resumeToken,session);
+        reply({ok:true,resumeToken:session.resumeToken});this.publish(room);return;
+      }
       if(message.type==='create'||message.type==='join') {
         if(room)throw new Error('Leave your current room first.');
         if(!Number.isInteger(message.character)||message.character<0||message.character>=characters.length)throw new Error('Choose a valid character first.');
@@ -44,19 +58,20 @@ export class RoomService {
           if(room.players.size>=4)throw new Error('This room is full. Four players maximum.');
         }
         const slot=SPAWNS.findIndex((_,slot)=>![...room.players.values()].some(p=>p.slot===slot));
-        player={id:session.id,name:safeName(message.name),character:message.character,slot,ready:false,loaded:false,mic:message.mic===true,
+        player={id:session.id,name:safeName(message.name),character:message.character,slot,connected:true,ready:false,loaded:false,mic:message.mic===true,
           pose:{...SPAWNS[slot],yaw:Math.PI,animation:'Idle'}};
         room.players.set(session.id,player);session.room=room.code;room.error=null;
         // Membership changes invalidate earlier ready votes.
         for(const p of room.players.values())p.ready=false;
-        reply({ok:true});this.publish(room);return;
+        session.resumeToken=randomUUID();this.resumeSessions.set(session.resumeToken,session);
+        reply({ok:true,resumeToken:session.resumeToken});this.publish(room);return;
       }
       if(message.type==='leave'){this.leave(session);reply({ok:true});return;}
       if(!room||!player)throw new Error('Join a room first.');
       if(message.type==='ready') {
         if(room.phase!=='waiting')throw new Error('The team is already loading.');
         player.ready=message.ready===true;room.error=null;
-        if(room.players.size>=2&&[...room.players.values()].every(p=>p.ready)) {
+        if(room.players.size>=2&&[...room.players.values()].every(p=>p.ready&&p.connected!==false)) {
           room.phase='loading';for(const p of room.players.values())p.loaded=false;
           room.timer=setTimeout(()=>this.abortLoad(room,'A player could not finish loading. Check your connection, then ready up again.'),this.loadTimeout);
           room.timer.unref?.();
@@ -64,7 +79,7 @@ export class RoomService {
         this.publish(room);reply({ok:true});return;
       }
       if(message.type==='loaded') {
-        if(room.phase!=='loading')throw new Error('The team is not loading yet.');
+        if(!['loading','playing'].includes(room.phase))throw new Error('The team is not loading yet.');
         player.loaded=true;this.finishLoad(room);this.publish(room);reply({ok:true});return;
       }
       if(message.type==='load-failed') {
@@ -77,7 +92,7 @@ export class RoomService {
         const p=message.pose;
         if(!p||!['x','y','z','yaw'].every(k=>Number.isFinite(p[k])))return;
         if(p.x < -130||p.x>100||p.y < -6||p.y>35||p.z < -115||p.z>200)return;
-        player.pose={x:p.x,y:p.y,z:p.z,yaw:p.yaw%(Math.PI*2),animation:['Idle','Walk','Run'].includes(p.animation)?p.animation:'Idle'};
+        player.pose={x:p.x,y:p.y,z:p.z,yaw:p.yaw%(Math.PI*2),animation:['Idle','Walk','Run','Jump'].includes(p.animation)?p.animation:'Idle'};
         this.broadcast(room,{type:'pose',id:session.id,pose:player.pose},session.id);return;
       }
       if(message.type==='signal') {
@@ -91,7 +106,7 @@ export class RoomService {
     }catch(error){reply({ok:false,error:error.message});}
   }
   finishLoad(room) {
-    if(room.phase==='loading'&&room.players.size&&[...room.players.values()].every(p=>p.loaded)){
+    if(room.phase==='loading'&&room.players.size&&[...room.players.values()].every(p=>p.loaded&&p.connected!==false)){
       clearTimeout(room.timer);room.timer=null;room.phase='playing';
     }
   }
@@ -102,6 +117,7 @@ export class RoomService {
     this.publish(room);
   }
   leave(session) {
+    clearTimeout(session.expiry);this.resumeSessions.delete(session.resumeToken);session.resumeToken=null;
     const room=this.rooms.get(session.room);session.room=null;
     if(!room)return;
     room.players.delete(session.id);
@@ -111,6 +127,15 @@ export class RoomService {
     if(room.phase==='waiting')for(const p of room.players.values())p.ready=false;
     this.finishLoad(room);this.publish(room);
   }
-  disconnect(session) {this.leave(session);this.sessions.delete(session.id);}
-  close() {for(const room of this.rooms.values())clearTimeout(room.timer);this.rooms.clear();this.sessions.clear();}
+  disconnect(session) {
+    this.sessions.delete(session.id);
+    const room=this.rooms.get(session.room),player=room?.players.get(session.id);
+    if(!player)return;
+    if(!this.reconnectTimeout){this.leave(session);return;}
+    player.connected=false;player.mic=false;
+    if(room.phase!=='playing'){player.loaded=false;player.ready=false;}
+    session.expiry=setTimeout(()=>this.leave(session),this.reconnectTimeout);session.expiry.unref?.();
+    this.publish(room);
+  }
+  close() {for(const session of this.resumeSessions.values())clearTimeout(session.expiry);this.resumeSessions.clear();for(const room of this.rooms.values())clearTimeout(room.timer);this.rooms.clear();this.sessions.clear();}
 }

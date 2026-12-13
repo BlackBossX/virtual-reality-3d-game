@@ -5,6 +5,7 @@
 | Component | Responsibility |
 | --- | --- |
 | `index.html`, `web/style.css` | Character menu, team setup, waiting room and in-game controls |
+| `web/campus-details.mjs` | Distance culling for additive geometry, preserving original shells; shorter cutoff in Cardboard |
 | `web/main.js` | Campus loading, local player, cameras, movement and multiplayer integration |
 | `web/lobby.js` | Main-menu 3D scene, character selection and remembered choice |
 | `web/character-catalog.mjs` | Shared roster used by the browser and server-side character validation |
@@ -65,7 +66,7 @@ Local movement is calculated in the browser relative to the horizontal viewing d
 
 During multiplayer play, the browser sends its position, avatar rotation and animation approximately 15 times per second. The server accepts finite poses inside configured bounds and forwards them only to other room members. It does not simulate movement or fully prevent client-side cheating.
 
-Remote players interpolate position and the shortest rotation angle rather than jumping between updates. Animation changes track idle/walk/run messages; stale movement updates fall back to idle. Leaving players' models and labels are removed.
+Remote players interpolate position and the shortest rotation angle rather than jumping between updates. Animation changes track idle/walk/run/jump messages; stale movement updates fall back to idle. Leaving players' models and labels are removed.
 
 ## Voice lifecycle
 
@@ -83,6 +84,12 @@ Browsers may block automatic playback of remote audio. The app retains an **Enab
 
 The room service routes signals and poses using server-side membership, ignores client-supplied sender identities, limits message sizes/rates and rejects unapproved cross-origin WebSocket upgrades. Same-origin connections are accepted automatically; separate frontend origins must be listed in `ALLOWED_ORIGINS`.
 
-Rooms and player sessions live in a process-local map. There is no database, durable reconnect token or cross-instance room synchronization. A server restart removes rooms. On a lost connection the client leaves voice, returns to the menu and offers a manual rejoin; a new room may be needed if gameplay already started.
+Rooms and player sessions live in process-local maps. Private rotating resume tokens allow the same tab to recover a reserved player for five minutes after disconnect, including during an active game. Refresh reloads the map and restores the character and last accepted pose. There is no database or cross-instance room synchronization; a server restart or redeploy removes rooms and invalidates recovery.
 
 TURN credentials are read from the Node server environment and sent to browsers as client ICE credentials when the WebSocket session opens. They are not account login credentials or provider API keys. Changes require a server restart/redeploy and new browser connections. See [deployment and troubleshooting](DEPLOYMENT.md).
+
+## Signs and session recovery
+
+`web/building-signs.js` batches the normalized supplied board and atlas into two meshes, grounds each placement and enables capped anisotropic filtering on campus textures. `JumpMotion` in `web/movement.mjs` handles jump velocity, gravity, ceiling limits and landing.
+
+`RoomService` retains disconnected members for five minutes, with private rotating resume tokens outside public room snapshots. `RoomClient` stores the token in tab session storage and automatically reconnects. `PartyUI` reloads a returning player's character and map directly into a playing room. See [the detailed behavior and limits](SIGNS_AND_RECOVERY.md).

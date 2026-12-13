@@ -1,0 +1,122 @@
+[
+  {
+    "building": "Repo_A10",
+    "name": "A10",
+    "x": -79.819,
+    "z": 29.652,
+    "yaw": 1.7983626013932446,
+    "tile": 0
+  },
+  {
+    "building": "Repo_A11",
+    "name": "A11",
+    "x": -41.457,
+    "z": 67.417,
+    "yaw": 1.7861531568142834,
+    "tile": 1
+  },
+  {
+    "building": "Repo_A4",
+    "name": "A4",
+    "x": 31.943,
+    "z": 106.21,
+    "yaw": -2.8916129818632363,
+    "tile": 2
+  },
+  {
+    "building": "Repo_A5",
+    "name": "A5",
+    "x": 3.942,
+    "z": 113.766,
+    "yaw": -2.894270194539341,
+    "tile": 3
+  },
+  {
+    "building": "Repo_A7",
+    "name": "A7",
+    "x": -29.659,
+    "z": 145.858,
+    "yaw": -2.877104996228512,
+    "tile": 4
+  },
+  {
+    "building": "Repo_A8",
+    "name": "A8",
+    "x": -67.318,
+    "z": 103.563,
+    "yaw": 0.20868062200199047,
+    "tile": 5
+  },
+  {
+    "building": "Repo_auditorium",
+    "name": "Auditorium",
+    "x": -39.962,
+    "z": 120.55,
+    "yaw": 2.1898617517558465,
+    "tile": 6
+  },
+  {
+    "building": "Repo_b1-building",
+    "name": "B1 Building",
+    "x": -23.476,
+    "z": -57.484,
+    "yaw": 0.2273710758506366,
+    "tile": 7
+  },
+  {
+    "building": "Repo_base-canteen",
+    "name": "Base Canteen",
+    "x": -71.307,
+    "z": 56.013,
+    "yaw": 1.6916972642181336,
+    "tile": 8
+  },
+  {
+    "building": "Repo_campus-block",
+    "name": "Main Campus Block",
+    "x": -0.999,
+    "z": -6.502,
+    "yaw": 0.2150681825761729,
+    "tile": 9
+  },
+  {
+    "building": "Repo_dharmaloka",
+    "name": "Dharmaloka Hall",
+    "x": -9.155,
+    "z": 59.033,
+    "yaw": 1.7913259662373286,
+    "tile": 10
+  },
+  {
+    "building": "Repo_ict-center",
+    "name": "IT Hall",
+    "x": -82.342,
+    "z": 21.564,
+    "yaw": 0.2449768460099866,
+    "tile": 11
+  },
+  {
+    "building": "Repo_new-building",
+    "name": "New Building",
+    "x": -57.384,
+    "z": 26.177,
+    "yaw": 0.20539425412100742,
+    "tile": 12
+  },
+  {
+    "building": "Repo_pavilion",
+    "name": "Pavilion",
+    "x": 6.801,
+    "z": 71.483,
+    "yaw": -3.0172370371395387,
+    "tile": 13
+  },
+  {
+    "building": "Repo_new-it-center",
+    "name": "New IT Centre",
+    "x": -76.554,
+    "z": -16.727,
+    "yaw": 0.21442814016650216,
+    "tile": 14
+  }
+]

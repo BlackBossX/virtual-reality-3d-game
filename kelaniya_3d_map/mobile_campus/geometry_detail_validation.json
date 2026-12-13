@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "added_triangles": 30084,
+  "baseline_triangles": 83667,
+  "total_triangles": 113751,
+  "triangle_budget": 32000,
+  "added_meshes": 42,
+  "lod_distance_m": 45,
+  "features": {
+    "window_surrounds": 314,
+    "door_surrounds": 59,
+    "roof_lip_segments": 112,
+    "bench_armrest_sets": 6,
+    "waste_bins": 6
+  },
+  "building_feature_counts": {
+    "Repo_A10": 20,
+    "Repo_A11": 29,
+    "Repo_A4": 29,
+    "Repo_A5": 29,
+    "Repo_A7": 29,
+    "Repo_A8": 29,
+    "Repo_auditorium": 1,
+    "Repo_b1-building": 29,
+    "Repo_base-canteen": 29,
+    "Repo_campus-block": 29,
+    "Repo_dharmaloka": 28,
+    "Repo_ict-center": 28,
+    "Repo_new-building": 28,
+    "Repo_new-it-center": 28,
+    "Repo_pavilion": 8
+  },
+  "original_meshes_preserved": true,
+  "texture_images_added": 0,
+  "architectural_fidelity": "Illustrative detail aligned to existing atlas openings; not surveyed",
+  "phone_fps_tested": false,
+  "checks": {
+    "idempotence_verified": true,
+    "original_meshes_unchanged_on_reapply": true,
+    "texture_set_unchanged": true,
+    "valid_normals_and_uvs": true,
+    "all_feature_types_present": true,
+    "base_campus_under_100k_triangles_excluding_photo_pass": true
+  }
+}

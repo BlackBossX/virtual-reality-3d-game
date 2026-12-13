@@ -29,7 +29,7 @@ export class VoiceChat extends EventTarget {
     if(generation!==this.generation)return;this.emit(this.enabled?(this.joined?'Microphone on. Your team can hear you.':'Microphone ready. Audio is shared only after you join a room.'):'Microphone muted.');
   }
   sync(players){
-    this.joined=true;this.ids=players.filter(p=>p.id!==this.network.id).map(p=>p.id);this.iceServers=this.network.iceServers;
+    this.joined=true;this.ids=players.filter(p=>p.id!==this.network.id&&p.connected!==false).map(p=>p.id);this.iceServers=this.network.iceServers;
     for(const [id,peer] of this.peers)if(!this.ids.includes(id)){peer.pc.close();peer.audio.remove();this.peers.delete(id);}
     for(const id of this.ids)this.ensure(id);this.emit();
   }

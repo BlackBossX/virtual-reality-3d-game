@@ -45,3 +45,5 @@
 #character-rotation:focus-visible{outline:2px dashed #f5bc69;outline-offset:4px}
 #character-rotation.dragging{outline:none}
 .character-caption .preview-hint{font-size:13px;color:#f8efd4;margin-top:8px}
+#jump{position:fixed;right:30px;top:90px;touch-action:manipulation}.in-lobby #jump,.in-party #jump,.stereo #jump{display:none}
+@media(max-width:650px){#jump{right:20px;top:80px}}
