@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "tree_trunks_clear_of_asphalt": 59,
+  "junction_tree_in_unpaved_island": true,
+  "canteen_drop_m": 1.5,
+  "new_building_width_factor": 1.45,
+  "logo_resolution": 512,
+  "finished_facade_ray_checks": 60,
+  "solid_floor_slab_checks": 7,
+  "faculty_sign_clear_of_road": true,
+  "all_15_building_signs_wall_mounted": true,
+  "phone_fps_tested": false
+}

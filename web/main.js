@@ -48,7 +48,7 @@ let spawn={x:25,y:.06,z:0},sentAt=0,characterIndex=0;
 let campusPromise=null,campusRoot=null;
 function loadCampus(onProgress){
   if(campusPromise)return campusPromise;
-  campusPromise=new GLTFLoader().loadAsync('./kelaniya_3d_map/mobile_campus/kelaniya_science_mobile.glb?v=clear-road-planting-3',event=>{
+  campusPromise=new GLTFLoader().loadAsync('./kelaniya_3d_map/mobile_campus/kelaniya_science_mobile.glb?v=finished-blue-building-5',event=>{
     onProgress(event.total?`Loading campus · ${Math.round(event.loaded/event.total*100)}%`:'Loading campus…');
   }).then(gltf=>{
     campusRoot=gltf.scene;scene.add(gltf.scene);gltf.scene.updateMatrixWorld(true);

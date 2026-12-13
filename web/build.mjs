@@ -3,7 +3,7 @@ await rm('dist',{recursive:true,force:true});
 await mkdir('dist/vendor',{recursive:true});
 await cp('web','dist/web',{recursive:true});
 await mkdir('dist/Assets/models',{recursive:true});await mkdir('dist/Assets/textures',{recursive:true});
-for(const name of ['board-mobile.glb','building-signs.json'])await cp(`Assets/models/${name}`,`dist/Assets/models/${name}`);
+for(const name of ['building-signs.json'])await cp(`Assets/models/${name}`,`dist/Assets/models/${name}`);
 await cp('Assets/textures/building-signs.jpg','dist/Assets/textures/building-signs.jpg');
 await cp('characters','dist/characters',{recursive:true});
 await cp('node_modules/three/build','dist/vendor/build',{recursive:true});
