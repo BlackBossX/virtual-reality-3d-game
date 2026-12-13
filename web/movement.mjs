@@ -5,6 +5,26 @@ export function movement(forward, sideways, yaw, speed, dt) {
 }
 export const clampPitch = value => Math.max(-Math.PI * .46, Math.min(Math.PI * .46, value));
 
+export class RunCameraMotion {
+  constructor() { this.reset(); }
+
+  reset() {
+    this.phase = 0;
+    this.amount = 0;
+  }
+
+  update(dt, running, stereo) {
+    const target = running ? 1 : 0;
+    this.amount += (target - this.amount) * (1 - Math.exp(-12 * dt));
+    if (this.amount < .001) {
+      this.reset();
+      return 0;
+    }
+    this.phase = (this.phase + dt * 2.8) % 1;
+    return Math.sin(this.phase * Math.PI * 2) * this.amount * (stereo ? .012 : .038);
+  }
+}
+
 // Feet-based ballistic motion; jump presses are consumed once, never auto-repeat.
 export class JumpMotion {
   constructor(){this.velocity=0;this.grounded=true;}

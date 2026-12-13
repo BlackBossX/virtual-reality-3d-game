@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { movement, clampPitch, JumpMotion } from './movement.mjs';
+import { movement, clampPitch, JumpMotion, RunCameraMotion } from './movement.mjs';
 import {createLobby} from './lobby.js';
 import {loadCharacter,createCharacter} from './characters.js';
 import {RoomClient} from './network.js';
@@ -10,6 +10,9 @@ import {RemotePlayers} from './remote-players.js';
 import {CampusDetails} from './campus-details.mjs';
 import {addBuildingSigns,improveTextures} from './building-signs.js';
 import {MusicShow} from './music-show.js';
+import {ChristmasDisplay} from './christmas-display.js';
+import {coverCampus, createSnowfall} from './snow.js';
+import {addCricketPitch} from './cricket-pitch.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world'), scene = new THREE.Scene();
@@ -23,6 +26,7 @@ catch {
   throw new Error('WebGL unavailable');
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const updateSnowfall=createSnowfall(scene,renderer.getPixelRatio());
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.2;
@@ -39,7 +43,10 @@ let last=performance.now(), bounds;
 const keys=new Set(), meshes=[], grounds=[];
 const campusDetails=new CampusDetails();
 const musicShow=new MusicShow();
+const christmasDisplay=new ChristmasDisplay();
 const jumpMotion=new JumpMotion();let jumpRequested=false,savedAt=0;
+const runCameraMotion=new RunCameraMotion();
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const ray=new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0), direction=new THREE.Vector3();
 const euler=new THREE.Euler(0,0,0,'YXZ'), axis=new THREE.Vector3(0,0,1);
 const correction=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5));
@@ -50,13 +57,37 @@ let spawn={x:25,y:.06,z:0},sentAt=0,characterIndex=0;
 let campusPromise=null,campusRoot=null;
 function loadCampus(onProgress){
   if(campusPromise)return campusPromise;
-  campusPromise=new GLTFLoader().loadAsync('./kelaniya_3d_map/mobile_campus/kelaniya_science_mobile.glb?v=music-stage-3',event=>{
+  const loader=new GLTFLoader();
+  const campus=loader.loadAsync('./kelaniya_3d_map/mobile_campus/kelaniya_science_mobile.glb?v=music-stage-3',event=>{
     onProgress(event.total?`Loading campus · ${Math.round(event.loaded/event.total*100)}%`:'Loading campus…');
-  }).then(gltf=>{
+  });
+  const tree=loader.loadAsync('./Assets/models/christmas-tree.glb?v=1').catch(error=>{
+    console.warn('The Christmas tree could not load.',error);
+    return null;
+  });
+  campusPromise=Promise.all([campus,tree]).then(([gltf,christmasTree])=>{
     campusRoot=gltf.scene;scene.add(gltf.scene);gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse(object=>{if(!object.isMesh)return;if(object.userData.mobile_detail){campusDetails.add(object);if(String(object.userData.detail_building).startsWith('furniture_'))meshes.push(object);return;}meshes.push(object);if(/ground|paths|promenade|stairs|side_banks|music[ _]stage/i.test(object.name))grounds.push(object);});
     bounds=new THREE.Box3().setFromObject(gltf.scene);
     improveTextures(gltf.scene,renderer);
+    coverCampus(gltf.scene);
+    addCricketPitch(gltf.scene,renderer,meshes);
+    // Lawn between the north end of Dharmaloka Hall and the road.
+    if(christmasTree){
+      const treeRoot=christmasTree.scene;
+      const position=new THREE.Vector3(-37.5,0,20);
+      const floor=groundAt(position);
+      if(floor!==null){
+        treeRoot.position.copy(position);
+        treeRoot.position.y=floor;
+        treeRoot.scale.setScalar(1.62);
+        campusRoot.add(treeRoot);
+        treeRoot.updateWorldMatrix(true,true);
+        improveTextures(treeRoot,renderer);
+        christmasDisplay.place(treeRoot);
+        treeRoot.traverse(object=>{if(object.isMesh)meshes.push(object);});
+      }
+    }
     return addBuildingSigns(scene,renderer,meshes,groundAt).then(()=>{
     const stage=meshes.find(object=>/music[ _]stage/i.test(object.name));
     if(stage)musicShow.place(scene,stage,renderer);
@@ -92,7 +123,7 @@ $('close-lobby-info').onclick=()=>{
 $('jump').onclick=()=>{if(active&&ready)jumpRequested=true;};
 $('change-character').onclick=async()=>{try{sessionStorage.removeItem('campus-solo');}catch{}if(network.room)await party.leave();else{pause();$('panel').hidden=true;lobby.show();}};
 function groundAt(point){ray.set(new THREE.Vector3(point.x,point.y+1.2,point.z),down);ray.far=50;const hit=ray.intersectObjects(grounds,false)[0];return hit?hit.point.y:null;}
-function reset(){player.set(spawn.x,spawn.y,spawn.z);const floor=groundAt(player);if(floor!==null)player.y=Math.max(player.y,floor);jumpMotion.reset();jumpRequested=false;yaw=0;pitch=0;recenter();}
+function reset(){player.set(spawn.x,spawn.y,spawn.z);const floor=groundAt(player);if(floor!==null)player.y=Math.max(player.y,floor);jumpMotion.reset();runCameraMotion.reset();jumpRequested=false;yaw=0;pitch=0;recenter();}
 function recenter(){if(sensorSeen){const a=new THREE.Euler().setFromQuaternion(sensorQ,'YXZ');yawOffset=-a.y;}else{yaw=0;pitch=0;}}
 function orientation(event){if(event.alpha===null||event.beta===null||event.gamma===null)return;
   const angle=THREE.MathUtils.degToRad(screen.orientation?.angle??window.orientation??0);
@@ -111,7 +142,7 @@ async function enableMotion(){
 }
 $('motion').onclick=enableMotion;
 function start(){if(!ready)return;active=true;$('panel').hidden=true;$('help').setAttribute('aria-expanded','false');$('walking').textContent='Walking';$('start').textContent='Resume walking';}
-function pause(){active=false;keys.clear();jumpRequested=false;musicShow.silence();$('walking').textContent='Paused';}
+function pause(){active=false;keys.clear();jumpRequested=false;musicShow.silence();christmasDisplay.silence();$('walking').textContent='Paused';}
 function help(){if(lobby.visible||party.visible||!$('team-setup').hidden)return;const show=$('panel').hidden;$('panel').hidden=!show;$('help').setAttribute('aria-expanded',String(show));if(show)pause();}
 async function toggleCardboard(){
   if(!ready||lobby.visible||party.visible)return;
@@ -127,7 +158,7 @@ showSound.onclick=()=>{
   showSound.setAttribute('aria-pressed',String(musicShow.enabled));
   if(musicShow.enabled)musicShow.unlock();else musicShow.silence();
 };
-for(const id of ['play','start','cardboard'])$(id).addEventListener('click',event=>{
+for(const id of ['play','team-ready','start','cardboard'])$(id).addEventListener('click',event=>{
   if(event.isTrusted)musicShow.unlock();
 });
 window.addEventListener('keydown',event=>{
@@ -143,7 +174,7 @@ window.addEventListener('keydown',event=>{
 window.addEventListener('keyup',event=>keys.delete(event.code));
 window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 let pointer=null;
-canvas.addEventListener('pointerdown',event=>{if(active&&!sensorSeen){pointer={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);}});
+canvas.addEventListener('pointerdown',event=>{if(active&&event.isTrusted)musicShow.unlock();if(active&&!sensorSeen){pointer={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);}});
 canvas.addEventListener('pointermove',event=>{if(pointer){yaw-=(event.clientX-pointer.x)*.004;pitch=clampPitch(pitch-(event.clientY-pointer.y)*.004);pointer={x:event.clientX,y:event.clientY};}});
 canvas.addEventListener('pointerup',()=>pointer=null);canvas.addEventListener('pointercancel',()=>pointer=null);
 function resize(){const width=innerWidth,height=innerHeight;renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();$('rotate').hidden=!(cardboard&&height>width);lobby.resize(width,height);}
@@ -157,7 +188,8 @@ function frame(time){
   else camera.quaternion.setFromEuler(euler.set(pitch,yaw,0,'YXZ'));
   camera.getWorldDirection(direction);const heading=Math.atan2(-direction.x,-direction.z);
   let moving=false;
-  if(active&&ready){const step=movement(Number(keys.has('KeyW'))-Number(keys.has('KeyS')),Number(keys.has('KeyD'))-Number(keys.has('KeyA')),heading,keys.has('ShiftLeft')||keys.has('ShiftRight')?4.2:2.3,dt);
+  const sprinting=keys.has('ShiftLeft')||keys.has('ShiftRight');
+  if(active&&ready){const step=movement(Number(keys.has('KeyW'))-Number(keys.has('KeyS')),Number(keys.has('KeyD'))-Number(keys.has('KeyA')),heading,sprinting?4.2:2.3,dt);
     const next=player.clone().add(new THREE.Vector3(step.x,0,step.z));const distance=Math.hypot(step.x,step.z);
     if(distance>0){ray.set(player.clone().add(new THREE.Vector3(0,.85,0)),new THREE.Vector3(step.x,0,step.z).normalize());ray.far=distance+.3;
       const blocked=ray.intersectObjects(meshes,false).length>0;const floor=groundAt(next);
@@ -172,16 +204,21 @@ function frame(time){
     player.y=jumpMotion.step(player.y,floor,dt,jumpRequested,ceiling);jumpRequested=false;
     if(player.y< -8)reset();
   }
-  playerCharacter?.setAnimation(!jumpMotion.grounded?'Jump':moving?(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Run':'Walk'):'Idle');
+  const animation=!jumpMotion.grounded?'Jump':moving?(sprinting?'Run':'Walk'):'Idle';
+  playerCharacter?.setAnimation(animation);
   playerCharacter?.mixer.update(dt);
   avatar.position.copy(player);avatar.visible=third;
   remotePlayers.update(dt);
   campusDetails.update(player,dt,cardboard);
-  musicShow.update(time,player,active,cardboard);
-  if(network.room?.phase==='playing'&&time-sentAt>66){sentAt=time;network.send('pose',{pose:{x:player.x,y:player.y,z:player.z,yaw:avatar.rotation.y,animation:!jumpMotion.grounded?'Jump':moving?(keys.has('ShiftLeft')||keys.has('ShiftRight')?'Run':'Walk'):'Idle'}});}
+  musicShow.update(time,player,active);
+  christmasDisplay.update(time,dt,player,active,musicShow.context,reducedMotion.matches);
+  updateSnowfall(player,dt,reducedMotion.matches);
+  if(network.room?.phase==='playing'&&time-sentAt>66){sentAt=time;network.send('pose',{pose:{x:player.x,y:player.y,z:player.z,yaw:avatar.rotation.y,animation}});}
   if(active&&ready&&!network.room&&time-savedAt>500){savedAt=time;try{sessionStorage.setItem('campus-solo',JSON.stringify({character:characterIndex,point:{x:player.x,y:player.y,z:player.z},yaw}));}catch{}}
   const target=player.clone().add(new THREE.Vector3(0,1.65,0));
   camera.position.copy(target);
+  if(third||reducedMotion.matches)runCameraMotion.reset();
+  else camera.position.y+=runCameraMotion.update(dt,animation==='Run',cardboard);
   if(third){const offset=new THREE.Vector3(0,.45,3.8).applyQuaternion(camera.quaternion);ray.set(target,offset.clone().normalize());ray.far=offset.length();const obstruction=ray.intersectObjects(meshes,false)[0];if(obstruction)offset.setLength(Math.max(.2,obstruction.distance-.2));camera.position.add(offset);}
   camera.updateMatrixWorld();
   renderer.setScissorTest(false);

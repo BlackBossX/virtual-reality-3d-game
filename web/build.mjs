@@ -3,6 +3,7 @@ await rm('dist',{recursive:true,force:true});
 await mkdir('dist/vendor',{recursive:true});
 await cp('web','dist/web',{recursive:true});
 await mkdir('dist/Assets/models',{recursive:true});await mkdir('dist/Assets/textures',{recursive:true});
+await cp('Assets/models/christmas-tree.glb','dist/Assets/models/christmas-tree.glb');
 for(const name of ['building-signs.json'])await cp(`Assets/models/${name}`,`dist/Assets/models/${name}`);
 await cp('Assets/textures/building-signs.jpg','dist/Assets/textures/building-signs.jpg');
 await cp('characters','dist/characters',{recursive:true});
