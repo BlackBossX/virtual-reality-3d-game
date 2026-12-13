@@ -12,6 +12,9 @@ import {addBuildingSigns,improveTextures} from './building-signs.js';
 import {MusicShow} from './music-show.js';
 import {ChristmasDisplay} from './christmas-display.js';
 import {coverCampus, createSnowfall} from './snow.js';
+import {FestiveLighting} from './festive-lighting.js';
+import {HeadEmotes} from './emotes.js';
+import {bodyActions,emotes} from './social-catalog.mjs';
 import {addCricketPitch} from './cricket-pitch.js';
 
 const $ = id => document.getElementById(id);
@@ -30,8 +33,10 @@ const updateSnowfall=createSnowfall(scene,renderer.getPixelRatio());
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.2;
-scene.add(new THREE.HemisphereLight(0xe2f4ff, 0x727c4d, 2.3));
+const hemisphere=new THREE.HemisphereLight(0xe2f4ff, 0x727c4d, 2.3);scene.add(hemisphere);
 const sun = new THREE.DirectionalLight(0xfff0d5, 2.7); sun.position.set(-60,120,40); scene.add(sun);
+const lighting=new FestiveLighting(scene,hemisphere,sun);
+const headEmotes=new HeadEmotes();let bodyAction=null,actionUntil=0,lastEmoteAt=0;
 const camera = new THREE.PerspectiveCamera(72, 1, .08, 650);
 const stereo = new THREE.StereoCamera(); stereo.eyeSep = .064;
 const player = new THREE.Vector3(25, .06, 0);
@@ -84,13 +89,14 @@ function loadCampus(onProgress){
         campusRoot.add(treeRoot);
         treeRoot.updateWorldMatrix(true,true);
         improveTextures(treeRoot,renderer);
-        christmasDisplay.place(treeRoot);
+        christmasDisplay.place(treeRoot,lighting);
         treeRoot.traverse(object=>{if(object.isMesh)meshes.push(object);});
       }
     }
     return addBuildingSigns(scene,renderer,meshes,groundAt).then(()=>{
     const stage=meshes.find(object=>/music[ _]stage/i.test(object.name));
-    if(stage)musicShow.place(scene,stage,renderer);
+    if(stage){musicShow.place(scene,stage,renderer,lighting);meshes.splice(meshes.indexOf(stage),1);if(grounds.includes(stage))grounds.splice(grounds.indexOf(stage),1);meshes.push(...musicShow.colliders);grounds.push(...musicShow.colliders);}
+    lighting.placeCampus();lighting.build();
     const floor=groundAt(player);if(floor!==null)player.y=floor;
     ready=true;$('start').disabled=false;$('cardboard').disabled=false;$('start').textContent='Resume walking';
     status('Campus ready. Connect your keyboard and start exploring.');
@@ -115,6 +121,15 @@ const lobby=createLobby({onPlay:async(index,onProgress)=>{
 const party=new PartyUI({network,voice,lobby,prepare:prepareCharacter,onStart:room=>{remotePlayers.sync(room,network.id);start();},onLeave:()=>{pause();remotePlayers.clear();$('panel').hidden=true;}});
 network.addEventListener('room',event=>{if(event.detail.phase==='playing')remotePlayers.sync(event.detail,network.id);});
 network.addEventListener('pose',event=>remotePlayers.pose(event.detail));
+network.addEventListener('emote',event=>{const remote=remotePlayers.players.get(event.detail.id);if(remote)headEmotes.show(remote.root,event.detail.emote);});
+function chooseAction(name){if(!active||!bodyActions.includes(name))return;bodyAction=name;actionUntil=performance.now()+8000;$('social-status').textContent=name.replace('Dance','Dance: ')+' · move to stop';}
+function chooseEmote(emoji){const now=performance.now();if(!active||now-lastEmoteAt<500)return;lastEmoteAt=now;headEmotes.show(avatar,emoji);network.send('emote',{emote:emoji});$('social-status').textContent='Emote shown for 2 seconds';}
+function toggleSocial(){const panel=$('social-panel');panel.hidden=!panel.hidden;$('social-toggle').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)panel.querySelector('button').focus();else $('social-toggle').focus();}
+$('social-toggle').onclick=toggleSocial;
+for(const [i,name] of bodyActions.entries()){const b=document.createElement('button');b.textContent=`${i+1} · ${['Groove','Disco','Sway','Wave','Clap','Cheer'][i]}`;b.onclick=()=>chooseAction(name);$('body-actions').append(b);}
+for(const [i,emoji] of emotes.entries()){const b=document.createElement('button');b.textContent=emoji;b.setAttribute('aria-label',['Love','Laugh','Fire','Applause','Music','Sparkles'][i]+` (Shift + ${i+1})`);b.onclick=()=>chooseEmote(emoji);$('head-emotes').append(b);}
+$('stop-action').onclick=()=>{bodyAction=null;$('social-status').textContent='Action stopped';};
+$('night-mode').onclick=()=>{lighting.night=!lighting.night;$('night-mode').setAttribute('aria-pressed',String(lighting.night));$('night-mode').textContent=lighting.night?'Day mode · N':'Night mode · N';};
 $('close-lobby-info').onclick=()=>{
   $('lobby-info').hidden=true;
   [...$('lobby').children].forEach(child=>child.inert=false);
@@ -142,7 +157,7 @@ async function enableMotion(){
 }
 $('motion').onclick=enableMotion;
 function start(){if(!ready)return;active=true;$('panel').hidden=true;$('help').setAttribute('aria-expanded','false');$('walking').textContent='Walking';$('start').textContent='Resume walking';}
-function pause(){active=false;keys.clear();jumpRequested=false;musicShow.silence();christmasDisplay.silence();$('walking').textContent='Paused';}
+function pause(){active=false;bodyAction=null;$('social-panel').hidden=true;$('social-toggle').setAttribute('aria-expanded','false');keys.clear();jumpRequested=false;musicShow.silence();christmasDisplay.silence();$('walking').textContent='Paused';}
 function help(){if(lobby.visible||party.visible||!$('team-setup').hidden)return;const show=$('panel').hidden;$('panel').hidden=!show;$('help').setAttribute('aria-expanded',String(show));if(show)pause();}
 async function toggleCardboard(){
   if(!ready||lobby.visible||party.visible)return;
@@ -166,7 +181,12 @@ window.addEventListener('keydown',event=>{
   if(event.target instanceof HTMLButtonElement && ['Enter','Space'].includes(event.code))return;
   if(event.isTrusted&&!event.repeat&&active)musicShow.unlock();
   if(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Home'].includes(event.code))event.preventDefault();
-  if(!event.repeat){if(event.code==='Space'&&active)jumpRequested=true;if(event.code==='KeyF'){third=!third;$('view').textContent=third?'Third person':'First person';}
+  if(event.target.matches('input,textarea,select')||event.ctrlKey||event.metaKey||event.altKey)return;
+  if(!event.repeat){
+    if(event.code==='KeyN')$('night-mode').click();
+    if(event.code==='KeyE'){event.preventDefault();toggleSocial();}
+    const number=Number(event.code.replace('Digit',''));if(number>=1&&number<=6){event.preventDefault();if(event.shiftKey)chooseEmote(emotes[number-1]);else chooseAction(bodyActions[number-1]);}
+    if(event.code==='Space'&&active)jumpRequested=true;if(event.code==='KeyF'){third=!third;$('view').textContent=third?'Third person':'First person';}
     if(event.code==='KeyC')toggleCardboard();if(event.code==='KeyR')recenter();if(event.code==='Home')reset();if(event.code==='KeyH')help();
     if(event.code==='Escape'){pause();if(cardboard){cardboard=false;document.body.classList.remove('stereo');$('exit').hidden=true;$('divider').hidden=true;resize();}$('panel').hidden=false;$('help').setAttribute('aria-expanded','true');}}
   keys.add(event.code);
@@ -204,13 +224,17 @@ function frame(time){
     player.y=jumpMotion.step(player.y,floor,dt,jumpRequested,ceiling);jumpRequested=false;
     if(player.y< -8)reset();
   }
-  const animation=!jumpMotion.grounded?'Jump':moving?(sprinting?'Run':'Walk'):'Idle';
+  if(moving||['KeyW','KeyA','KeyS','KeyD','Space'].some(key=>keys.has(key))||!jumpMotion.grounded||time>=actionUntil)bodyAction=null;
+  const animation=!jumpMotion.grounded?'Jump':moving?(sprinting?'Run':'Walk'):(bodyAction||'Idle');
   playerCharacter?.setAnimation(animation);
   playerCharacter?.mixer.update(dt);
   avatar.position.copy(player);avatar.visible=third;
   remotePlayers.update(dt);
+  headEmotes.update(time,reducedMotion.matches);
+  for(const root of headEmotes.items.keys())if(!root.parent)headEmotes.remove(root);
+  lighting.update(dt,player);
   campusDetails.update(player,dt,cardboard);
-  musicShow.update(time,player,active);
+  musicShow.update(time,player,active,dt);
   christmasDisplay.update(time,dt,player,active,musicShow.context,reducedMotion.matches);
   updateSnowfall(player,dt,reducedMotion.matches);
   if(network.room?.phase==='playing'&&time-sentAt>66){sentAt=time;network.send('pose',{pose:{x:player.x,y:player.y,z:player.z,yaw:avatar.rotation.y,animation}});}

@@ -1,4 +1,5 @@
 import {randomInt, randomUUID} from 'node:crypto';
+import {bodyActions,emotes} from '../web/social-catalog.mjs';
 import {characters} from '../web/character-catalog.mjs';
 
 export const SPAWNS = [
@@ -92,8 +93,13 @@ export class RoomService {
         const p=message.pose;
         if(!p||!['x','y','z','yaw'].every(k=>Number.isFinite(p[k])))return;
         if(p.x < -130||p.x>100||p.y < -6||p.y>35||p.z < -115||p.z>200)return;
-        player.pose={x:p.x,y:p.y,z:p.z,yaw:p.yaw%(Math.PI*2),animation:['Idle','Walk','Run','Jump'].includes(p.animation)?p.animation:'Idle'};
+        player.pose={x:p.x,y:p.y,z:p.z,yaw:p.yaw%(Math.PI*2),animation:['Idle','Walk','Run','Jump',...bodyActions].includes(p.animation)?p.animation:'Idle'};
         this.broadcast(room,{type:'pose',id:session.id,pose:player.pose},session.id);return;
+      }
+      if(message.type==='emote') {
+        if(room.phase!=='playing'||!emotes.includes(message.emote))return;
+        const now=Date.now();if(now-(player.lastEmoteAt||0)<500)return;
+        player.lastEmoteAt=now;this.broadcast(room,{type:'emote',id:session.id,emote:message.emote},session.id);return;
       }
       if(message.type==='signal') {
         if(message.to===session.id||!room.players.has(message.to))return;

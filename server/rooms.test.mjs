@@ -105,3 +105,18 @@ test('disconnected loading players cannot accidentally start the game',()=>{
   f.service.disconnect(b);f.act(a,'loaded');assert.equal(room.phase,'loading');
   const c=f.connect('c');f.act(c,'resume',{token});f.act(c,'loaded');assert.equal(room.phase,'playing');f.service.close();
 });
+
+test('social actions are accepted and emotes are validated, rate limited and room scoped',()=>{
+  const f=fixture(),a=f.connect('a'),b=f.connect('b'),c=f.connect('c');
+  f.act(a,'create',profile);f.act(b,'join',{...profile,code:a.room});f.act(c,'create',profile);
+  const room=f.service.rooms.get(a.room);let count=f.messages.get('b').length;
+  f.act(a,'emote',{emote:'❤️'});assert.equal(f.messages.get('b').length,count);
+  f.act(a,'ready',{ready:true});f.act(b,'ready',{ready:true});f.act(a,'loaded');f.act(b,'loaded');
+  for(const animation of ['DanceGroove','DanceDisco','DanceSway','Wave','Clap','Cheer']){
+    f.act(a,'pose',{pose:{x:25,y:0,z:0,yaw:0,animation}});assert.equal(f.messages.get('b').at(-1).pose.animation,animation);
+  }
+  const outside=f.messages.get('c').length;
+  f.act(a,'emote',{id:'c',emote:'❤️'});assert.deepEqual(f.messages.get('b').at(-1),{type:'emote',id:'a',emote:'❤️'});assert.equal(f.messages.get('c').length,outside);
+  count=f.messages.get('b').length;f.act(a,'emote',{emote:'🔥'});f.act(a,'emote',{emote:'untrusted'});assert.equal(f.messages.get('b').length,count);
+  assert.equal(room.players.get('a').pose.animation,'Cheer');f.service.close();
+});

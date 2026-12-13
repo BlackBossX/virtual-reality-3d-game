@@ -45,7 +45,7 @@ export class ChristmasDisplay {
     this.elapsed = 0;
   }
 
-  place(tree) {
+  place(tree, lighting) {
     // Positions are in metres. Keep the gifts and snow independent of tree scale.
     this.effects.scale.setScalar(1 / tree.scale.x);
     tree.add(this.effects);
@@ -67,11 +67,14 @@ export class ChristmasDisplay {
         const point = hit.point.sub(this.center).addScaledVector(outward, .06);
         const geometry = new THREE.OctahedronGeometry(.10).translate(point.x, point.y, point.z);
         bulbs.push([geometry, bulbPalette[(i + level) % bulbPalette.length]]);
+        lighting.bulb(point.clone().add(this.center).toArray(),bulbPalette[(i+level)%4],.07);
       }
     }
     this.lampMaterial = new THREE.MeshBasicMaterial({vertexColors: true, toneMapped: false});
     if (bulbs.length) this.effects.add(coloredBatch(bulbs, this.lampMaterial));
 
+    lighting.source(this.center.clone().add(new THREE.Vector3(0,3.5,0)).toArray());
+    lighting.bulb(this.center.clone().add(new THREE.Vector3(0,6.25,0)).toArray(),0xffe39b,.20);
     const gifts = [];
     const packages = [
       [-1.04, 1.22, .57, .47, 0xad253b, 0xffd66e, .23],

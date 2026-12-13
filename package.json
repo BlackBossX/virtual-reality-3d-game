@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node server/index.mjs --dev",
     "build": "node web/build.mjs",
-    "test": "node --test web/movement.test.mjs server/*.test.mjs",
+    "test": "node --test web/*.test.mjs server/*.test.mjs",
     "start": "node server/index.mjs"
   },
   "dependencies": {
