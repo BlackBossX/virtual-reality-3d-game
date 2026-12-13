@@ -147,6 +147,14 @@ The yellow name boards are replaced by readable green wall plaques. The faculty 
 
 The lawn in front of the New IT Centre has a small covered stage with speakers, microphones, a drum kit, two performers and twelve spectators. The stage faces east across the lawn. Two strings of fairy lights and the colored fixtures pulse while the supplied recording of “Sudu Araliya Mala” by Ajith Muthukumarana plays automatically within 35 metres of the stage and gets louder as you approach. Choosing Play in solo mode or readying up in multiplayer unlocks browser audio. After a reload, your first gameplay interaction can unlock audio again. Use **Controls → Stage music** to mute or enable the music independently of voice chat. The [stage generator](kelaniya_3d_map/mobile_campus/add_music_stage.py) runs as part of the full campus build and can also refresh the stage in the existing Blender scene and GLB. The environment totals 119,759 triangles with wall plaques. The runtime lighting adds 240 triangles, bringing the environment to 119,999 with the lights visible. The fourteen low-poly people add a further 1,512 triangles. The performers, crowd and lighting remain visible at the same distances as the stage.
 
+### Cricket pitch
+
+The lowered playing field has a central cricket strip with white crease lines and wickets at both ends. The strip sits flush with the walkable field.
+
 ### Christmas tree
+
+Scattered snow patches leave grass and pavement visible across campus. Snow falls around the player in standard and Cardboard views. The device’s reduced-motion setting disables falling flakes.
+
+Christmas wreaths and colored garlands mark the faculty entrance and buildings across campus. The decorations use a shared cutout texture and are grouped by area.
 
 The lawn at the north end of Dharmaloka Hall has a seasonal tree approximately 6.8 m tall. [Low Poly Christmas Tree](https://sketchfab.com/3d-models/low-poly-christmas-tree-2b78bbb6adbc4286af8fc1d37ea0de8d) by [Flimichan](https://sketchfab.com/Flimichan) is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The runtime version merges the meshes, simplifies the ornaments and scales the tree to 4.2 m. The 462-triangle tree and its gifts, colored bulbs, snow cover and falling flakes stay visible from a distance. The decorations use up to four additional draw calls. A quiet Jingle Bells phrase fades in near the tree.

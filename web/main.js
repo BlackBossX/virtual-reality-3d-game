@@ -11,6 +11,8 @@ import {CampusDetails} from './campus-details.mjs';
 import {addBuildingSigns,improveTextures} from './building-signs.js';
 import {MusicShow} from './music-show.js';
 import {ChristmasDisplay} from './christmas-display.js';
+import {coverCampus, createSnowfall} from './snow.js';
+import {addCricketPitch} from './cricket-pitch.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world'), scene = new THREE.Scene();
@@ -24,6 +26,7 @@ catch {
   throw new Error('WebGL unavailable');
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const updateSnowfall=createSnowfall(scene,renderer.getPixelRatio());
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.2;
@@ -67,6 +70,8 @@ function loadCampus(onProgress){
     gltf.scene.traverse(object=>{if(!object.isMesh)return;if(object.userData.mobile_detail){campusDetails.add(object);if(String(object.userData.detail_building).startsWith('furniture_'))meshes.push(object);return;}meshes.push(object);if(/ground|paths|promenade|stairs|side_banks|music[ _]stage/i.test(object.name))grounds.push(object);});
     bounds=new THREE.Box3().setFromObject(gltf.scene);
     improveTextures(gltf.scene,renderer);
+    coverCampus(gltf.scene);
+    addCricketPitch(gltf.scene,renderer,meshes);
     // Lawn between the north end of Dharmaloka Hall and the road.
     if(christmasTree){
       const treeRoot=christmasTree.scene;
@@ -207,6 +212,7 @@ function frame(time){
   campusDetails.update(player,dt,cardboard);
   musicShow.update(time,player,active);
   christmasDisplay.update(time,dt,player,active,musicShow.context,reducedMotion.matches);
+  updateSnowfall(player,dt,reducedMotion.matches);
   if(network.room?.phase==='playing'&&time-sentAt>66){sentAt=time;network.send('pose',{pose:{x:player.x,y:player.y,z:player.z,yaw:avatar.rotation.y,animation}});}
   if(active&&ready&&!network.room&&time-savedAt>500){savedAt=time;try{sessionStorage.setItem('campus-solo',JSON.stringify({character:characterIndex,point:{x:player.x,y:player.y,z:player.z},yaw}));}catch{}}
   const target=player.clone().add(new THREE.Vector3(0,1.65,0));
