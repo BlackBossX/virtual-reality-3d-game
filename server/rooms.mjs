@@ -93,13 +93,41 @@ export class RoomService {
         const p=message.pose;
         if(!p||!['x','y','z','yaw'].every(k=>Number.isFinite(p[k])))return;
         if(p.x < -130||p.x>100||p.y < -6||p.y>35||p.z < -115||p.z>200)return;
-        player.pose={x:p.x,y:p.y,z:p.z,yaw:p.yaw%(Math.PI*2),animation:['Idle','Walk','Run','Jump',...bodyActions].includes(p.animation)?p.animation:'Idle'};
+        player.pose={x:p.x,y:p.y,z:p.z,yaw:p.yaw%(Math.PI*2),animation:['Idle','Walk','Run','Jump','Sit',...bodyActions].includes(p.animation)?p.animation:'Idle'};
         this.broadcast(room,{type:'pose',id:session.id,pose:player.pose},session.id);return;
       }
       if(message.type==='emote') {
         if(room.phase!=='playing'||!emotes.includes(message.emote))return;
         const now=Date.now();if(now-(player.lastEmoteAt||0)<500)return;
         player.lastEmoteAt=now;this.broadcast(room,{type:'emote',id:session.id,emote:message.emote},session.id);return;
+      }
+      if(message.type==='cricket') {
+        if(room.phase!=='playing')return;
+        const event=message.event;
+        if(!event||typeof event!=='object'||Array.isArray(event))return;
+        const keys=Object.keys(event);
+        if(!['bowl','hit','swing','run','catch','sync'].includes(event.k))return;
+        const fields={
+          bowl:['k','p','v','r','s'],hit:['k','p','v','r','s'],swing:['k','r','s','h'],
+          run:['k','p','v','r','s'],catch:['k','p','v','r','s'],sync:['k','p','v','r','s','a','n','w','b','c'],
+        }[event.k];
+        if(keys.length!==fields.length||keys.some(key=>!fields.includes(key)))return;
+        if(!['b','h','f','s'].includes(event.r)||!Number.isSafeInteger(event.s)||event.s<1||event.s>2147483647)return;
+        const vectorsValid=Array.isArray(event.p)&&event.p.length===3&&event.p.every(Number.isFinite)
+          &&Math.abs(event.p[0])<=32&&event.p[1]>=-2&&event.p[1]<=20&&Math.abs(event.p[2])<=40
+          &&Array.isArray(event.v)&&event.v.length===3&&event.v.every(value=>Number.isFinite(value)&&Math.abs(value)<=60);
+        if(['bowl','hit','run','catch','sync'].includes(event.k)&&!vectorsValid)return;
+        const roleForEvent={bowl:'b',hit:'h',swing:'h',run:'h',catch:'f',sync:'s'}[event.k];
+        if(event.r!==roleForEvent)return;
+        if(event.k==='swing'&&(!Number.isFinite(event.h)||Math.abs(event.h)>Math.PI))return;
+        if(event.k==='sync'&&(!['idle','bowling','hit','resetting'].includes(event.a)
+          ||![event.n,event.w,event.b].every(value=>Number.isSafeInteger(value)&&value>=0&&value<=999)
+          ||!Number.isSafeInteger(event.c)||event.c<0||event.c>6))return;
+        if(JSON.stringify(event).length>512)return;
+        const now=Date.now();
+        if(now-(player.lastCricketAt||0)<35)return;
+        player.lastCricketAt=now;
+        this.broadcast(room,{type:'cricket',id:session.id,event},session.id);return;
       }
       if(message.type==='signal') {
         if(message.to===session.id||!room.players.has(message.to))return;

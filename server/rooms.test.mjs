@@ -115,10 +115,11 @@ test('social actions are accepted and emotes are validated, rate limited and roo
   for(const animation of ['DanceGroove','DanceDisco','DanceSway','Wave','Clap','Cheer']){
     f.act(a,'pose',{pose:{x:25,y:0,z:0,yaw:0,animation}});assert.equal(f.messages.get('b').at(-1).pose.animation,animation);
   }
+  f.act(a,'pose',{pose:{x:25,y:0,z:0,yaw:0,animation:'Sit'}});assert.equal(f.messages.get('b').at(-1).pose.animation,'Sit');
   const outside=f.messages.get('c').length;
   f.act(a,'emote',{id:'c',emote:'❤️'});assert.deepEqual(f.messages.get('b').at(-1),{type:'emote',id:'a',emote:'❤️'});assert.equal(f.messages.get('c').length,outside);
   count=f.messages.get('b').length;f.act(a,'emote',{emote:'🔥'});f.act(a,'emote',{emote:'untrusted'});assert.equal(f.messages.get('b').length,count);
-  assert.equal(room.players.get('a').pose.animation,'Cheer');f.service.close();
+  assert.equal(room.players.get('a').pose.animation,'Sit');f.service.close();
 });
 
 test('cricket events relay only inside the playing room and reject malformed or flooding payloads',()=>{
@@ -135,5 +136,18 @@ test('cricket events relay only inside the playing room and reject malformed or 
   f.service.handle(a,{type:'cricket',event:{k:'hit',p:[1,2,'x']}});
   f.service.handle(a,{type:'cricket',event:{k:'hit',t:'x'.repeat(900)}});
   assert.equal(count('b'),1,'unknown kinds and malformed payloads dropped');
+  room.players.get('a').lastCricketAt=0;
+  f.service.handle(a,{type:'cricket',event:{k:'swing',r:'h',s:2,h:0.25}});
+  assert.equal(count('b'),2,'batting actions relay to teammates');
+  room.players.get('a').lastCricketAt=0;
+  f.service.handle(a,{type:'cricket',event:{k:'catch',r:'f',s:3,p:[0,1,-2],v:[0,0,0]}});
+  assert.equal(count('b'),3,'fielder actions relay to teammates');
+  room.players.get('a').lastCricketAt=0;
+  f.service.handle(a,{type:'cricket',event:{k:'sync',r:'s',s:4,p:[0,1,2],v:[0,0,0],a:'hit',n:2,w:0,b:3,c:1}});
+  assert.equal(count('b'),4,'host ball and score snapshots relay to teammates');
+  room.players.get('a').lastCricketAt=0;
+  f.service.handle(a,{type:'cricket',event:{k:'sync',r:'s',s:5,p:[0,1,2],v:[0,0,0],a:'hit',n:2,w:0,b:3,c:7}});
+  assert.equal(count('b'),4,'invalid match snapshots are rejected');
+  assert.equal(count('c'),0,'cricket events stay inside their room');
   f.service.close();
 });

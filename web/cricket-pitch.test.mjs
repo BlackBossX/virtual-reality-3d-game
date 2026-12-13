@@ -3,7 +3,14 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {CricketMatch, BOWLER_ZONE_Z, BATTER_ZONE_Z} from './cricket-pitch.js';
+import {
+  CricketMatch,
+  BOWLER_ZONE_Z,
+  BATTER_ZONE_Z,
+  CRICKET_SOUND_RADIUS,
+  cricketSoundVolume,
+  shouldShowScorecard,
+} from './cricket-pitch.js';
 
 async function loadUntexturedCampus() {
   const raw = await readFile(new URL('../kelaniya_3d_map/mobile_campus/kelaniya_science_mobile.glb', import.meta.url));
@@ -29,6 +36,13 @@ async function loadUntexturedCampus() {
   return new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), '');
 }
 
+test('cricket sound attenuates around the ground and is silent beyond its radius', () => {
+  assert.equal(cricketSoundVolume(0), 1);
+  assert.equal(cricketSoundVolume(CRICKET_SOUND_RADIUS / 2), 0.5);
+  assert.equal(cricketSoundVolume(CRICKET_SOUND_RADIUS), 0);
+  assert.equal(cricketSoundVolume(CRICKET_SOUND_RADIUS + 10), 0);
+});
+
 test('cricket match places on lowered campus field, pops up letter B in bowler/batter spots, and plays both roles', async () => {
   const campus = await loadUntexturedCampus();
   const colliders = [];
@@ -41,12 +55,20 @@ test('cricket match places on lowered campus field, pops up letter B in bowler/b
   assert.equal(placed, true, 'cricket match must find Main_ground_lowered_2_7m');
   assert.ok(colliders.length >= 1, 'wickets collider registered');
   assert.ok(Math.abs(match.pitch.position.y - (-2.72)) < 0.05, 'pitch sits on lowered playing field');
+  assert.equal(shouldShowScorecard(match,match.pitch.position,{active:true,onRoad:false}),true);
+  assert.equal(shouldShowScorecard(match,match.pitch.position.clone().add(new THREE.Vector3(23,0,0)),{active:true,onRoad:false}),false);
+  assert.equal(shouldShowScorecard(match,match.pitch.position,{active:true,onRoad:true}),false);
+  assert.equal(shouldShowScorecard(match,match.pitch.position,{active:true,onRoad:false,indoors:true}),false);
 
   // Outside the zones: no popup, no held bat
   const sideline = match.pitch.localToWorld(new THREE.Vector3(12, 0, 0));
-  match.update(100, 1 / 60, sideline, true, 0, null, false, false);
+  match.update(100, 1 / 60, sideline, true, 0, null, true, false);
   assert.equal(match.getPromptState().visible, false);
   assert.equal(match.playerBatPivot.visible, false);
+  assert.ok(match.soundVolume > 0 && match.soundVolume < 1, 'sound attenuates at the sideline');
+  const beyondGround = match.pitch.localToWorld(new THREE.Vector3(CRICKET_SOUND_RADIUS + 1, 0, 0));
+  match.update(150, 1 / 60, beyondGround, true, 0, null, true, false);
+  assert.equal(match.soundVolume, 0, 'sound is silent outside the ground radius');
 
   // 1. Enter Bowler Location -> Popup shows letter 'B' to throw/bowl ball
   const bowlerSpot = match.pitch.localToWorld(new THREE.Vector3(0.1, 0, BOWLER_ZONE_Z));
@@ -92,9 +114,55 @@ test('cricket match places on lowered campus field, pops up letter B in bowler/b
   assert.equal(match.balls, ballsBefore + 1, 'batted delivery completes and updates scoreboard');
   assert.ok(match.runs > runsBefore, `batting swing scored runs (${match.runs} vs ${runsBefore})`);
   assert.match(match.getScoreText(), /Campus XI \d+\/\d+ \(0\.2 ov\)/);
+  assert.deepEqual(match.getScorecardState(), {
+    runs: match.runs, wickets: match.wickets, overs: '0.2', detail: match.commentary,
+  });
+  assert.equal(match.isNearby(match.pitch.position), true);
 
   // 3. Step away from the pitch -> Popup & player bat hide cleanly
   match.update(7000, 1 / 60, sideline, true, 0, null, false, false);
   assert.equal(match.getPromptState().visible, false);
   assert.equal(match.playerBatPivot.visible, false);
+});
+
+test('room cricket receives shared deliveries, batting inputs, catches, and host score snapshots', () => {
+  const room = {phase: 'playing', hostId: 'host', players: [{id: 'host'}, {id: 'batter'}]};
+  const host = new CricketMatch();
+  host.setMultiplayer(room, 'host', () => {});
+  host.receiveNetworkEvent({k: 'bowl', r: 'b', s: 1, p: [0, 1.6, -9.7], v: [0, 1, 21]}, 'bowler', 'host');
+  assert.equal(host.state, 'bowling');
+
+  host.receiveNetworkEvent({k: 'swing', r: 'h', s: 1, h: 0.2}, 'batter', 'host');
+  assert.equal(host.pendingRemoteHeading, 0.2);
+  host.state = 'hit';
+  host.ballPos.set(1, 1, 2);
+  host.receiveNetworkEvent({k: 'catch', r: 'f', s: 2, p: [1, 1, 2], v: [0, 0, 0]}, 'fielder', 'host');
+  assert.equal(host.wickets, 1);
+  assert.equal(host.state, 'resetting');
+
+  const batter = new CricketMatch();
+  batter.setMultiplayer(room, 'batter', () => {});
+  batter.receiveNetworkEvent({
+    k: 'sync', r: 's', s: 3, p: [0, 1, 4], v: [0, 0, 0], a: 'hit', n: 2, w: 1, b: 3, c: 2,
+  }, 'host', 'host');
+  assert.equal(batter.state, 'hit');
+  assert.equal(batter.runs, 2);
+  assert.equal(batter.pendingRuns, 2);
+
+  const sent = [];
+  const participant = new CricketMatch();
+  participant.placed = true;
+  participant.setMultiplayer(room, 'batter', event => sent.push(event));
+  participant.role = 'batter';
+  participant.state = 'bowling';
+  participant.ballPos.set(0, 1, -1);
+  assert.equal(participant.triggerAction(0), true);
+  assert.equal(sent.at(-1).k, 'swing');
+  participant.state = 'hit';
+  assert.equal(participant.triggerAction(0), true);
+  assert.equal(sent.at(-1).k, 'run');
+  participant.role = 'fielder';
+  participant._localPlayer.copy(participant.ballPos);
+  assert.equal(participant.triggerAction(0), true);
+  assert.equal(sent.at(-1).k, 'catch');
 });

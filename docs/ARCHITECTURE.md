@@ -6,8 +6,10 @@
 | --- | --- |
 | `index.html`, `web/style.css` | Character menu, team setup, waiting room and in-game controls |
 | `web/campus-details.mjs` | Distance culling for additive geometry, preserving original shells; shorter cutoff in Cardboard |
-| `web/cricket-pitch.js` | Lowered-field cricket pitch, boundary rope, animated match players, bowler/batter zones and `B` action physics |
-| `web/dj-party.js` | Dharmaloka Hall Bay 7 entrance door, dark club interior, `m3_demo_day_stage` lightning screen, WebAudio DJ mix and indoor dancing crowd |
+| `web/bench-seating.mjs` | Finds two seat slots per exported timber bench and reserves nearby open slots against seated room poses |
+| `web/campus-bike-park.mjs` | Batched, distance-culled two-bike rack on the lawn by the long hall |
+| `web/cricket-pitch.js` | Lowered-field cricket pitch, compact nearby scorecard, animated match players, bowler/batter/fielding zones, ball physics and multiplayer match state |
+| `web/dj-party.js` | Dharmaloka Hall Bay 7 entrance door, dark club interior, `m3_demo_day_stage` lightning screen, supplied WebAudio DJ track and indoor dancing crowd |
 | `web/main.js` | Campus loading, local player, cameras, movement and multiplayer integration |
 | `web/lobby.js` | Main-menu 3D scene, character selection and remembered choice |
 | `web/character-catalog.mjs` | Shared roster used by the browser and server-side character validation |
@@ -69,6 +71,14 @@ Local movement is calculated in the browser relative to the horizontal viewing d
 During multiplayer play, the browser sends its position, avatar rotation and animation approximately 15 times per second. The server accepts finite poses inside configured bounds and forwards them only to other room members. It does not simulate movement or fully prevent client-side cheating.
 
 Remote players interpolate position and the shortest rotation angle rather than jumping between updates. Animation changes track idle/walk/run/jump messages; stale movement updates fall back to idle. Leaving players' models and labels are removed.
+
+Two seating spots per bench are derived from the exported shared timber-bench mesh. An upright, knees-forward inverse-kinematic pose follows the bench direction; each seated player's pose reserves a spot in multiplayer, including during a reconnect reservation. Players can sit or stand with **V** or the nearby touch control.
+
+The scorecard is restricted to the pitch vicinity and hidden on asphalt, so it does not cover the view during ordinary road traversal.
+
+## Multiplayer cricket
+
+The cricket pitch remains a local AI match in solo play. In a room, the room host advances the shared ball and score and broadcasts validated snapshots over the room WebSocket. A teammate can bowl from the bowler crease, another can swing and tap **B** to run while the ball is in play, and a nearby fielder can press **B** to attempt a catch. Room relays are limited to playing-room members and reject malformed or high-rate cricket events. As with movement, match actions are client-originated and are not a server-authoritative anti-cheat simulation.
 
 ## Voice lifecycle
 

@@ -9,6 +9,8 @@ import {
   DOOR_YAW,
   drawLightningScreen,
   createDjMixBuffer,
+  DJ_TRACK_URL,
+  loadDjTrack,
 } from './dj-party.js';
 import {FestiveLighting} from './festive-lighting.js';
 
@@ -226,4 +228,25 @@ test('createDjMixBuffer synthesizes a punchy, bounded stereo DJ mix across multi
   assert.ok(peak > 0.45 && peak <= 0.9, `DJ mix peak must be loud and unclipped (got ${peak})`);
   assert.ok(energy / left.length > 0.01, 'DJ mix has sustained musical energy');
   assert.ok(stereoDiff / left.length > 0.001, 'DJ mix has stereo width');
+});
+
+test('DJ party loads and decodes the supplied song asset',async()=>{
+  const encoded=new Uint8Array([0x49,0x44,0x33]).buffer;
+  let requested=null,decoded=null;
+  const context={async decodeAudioData(data){decoded=data;return {duration:186};}};
+  const buffer=await loadDjTrack(context,async url=>{
+    requested=url;
+    return {ok:true,arrayBuffer:async()=>encoded};
+  });
+  assert.equal(requested.href,DJ_TRACK_URL.href);
+  assert.match(DJ_TRACK_URL.pathname,/\/Assets\/songs\/Mahmut%20Orhan%20-%20Game%20Of\.mp3$/);
+  assert.equal(decoded,encoded);
+  assert.equal(buffer.duration,186);
+});
+
+test('DJ track loading reports failed asset requests',async()=>{
+  await assert.rejects(
+    loadDjTrack({decodeAudioData(){throw new Error('must not decode');}},async()=>({ok:false,status:404})),
+    /DJ track request failed \(404\)/,
+  );
 });

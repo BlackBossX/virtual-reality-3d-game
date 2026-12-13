@@ -1,5 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {mkdtemp, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
 import {WebSocket} from 'ws';
 import {createGameServer} from './index.mjs';
 
@@ -28,6 +31,8 @@ test('real HTTP/WebSocket room lifecycle and synchronized start',async t=>{
   await a.request('loaded');assert.ok(!a.messages.some(m=>m.type==='room'&&m.room.phase==='playing'));
   await b.request('loaded');await a.waitFor(m=>m.type==='room'&&m.room.phase==='playing');await b.waitFor(m=>m.type==='room'&&m.room.phase==='playing');
   a.send('pose',{pose:{x:26,y:.06,z:0,yaw:1,animation:'Walk'}});assert.equal((await b.waitFor(m=>m.type==='pose')).pose.x,26);
+  a.send('cricket',{event:{k:'bowl',r:'b',s:1,p:[0,1.6,-9.7],v:[0,1,21]}});
+  assert.equal((await b.waitFor(m=>m.type==='cricket')).event.k,'bowl');
   const c=await peer(url,origin);clients.push(c);const rejected=await c.request('join',{code:room.code,name:'Late',character:0});assert.equal(rejected.ok,false);
   await a.request('leave');const updated=await b.waitFor(m=>m.type==='room'&&m.room.players.length===1&&m.room.hostId===b.id);assert.equal(updated.room.phase,'playing');
 });
@@ -35,6 +40,29 @@ test('WebSocket rejects unapproved cross-origin connections',async t=>{
   const game=createGameServer();await new Promise(resolve=>game.server.listen(0,'127.0.0.1',resolve));t.after(()=>game.close());
   const port=game.server.address().port;
   await assert.rejects(peer(`ws://127.0.0.1:${port}/room-websocket`,'https://unapproved.example'),/403/);
+});
+
+test('static MP4 responses use video MIME and support byte-range playback',async t=>{
+  const root=await mkdtemp(path.join(tmpdir(),'campus-mp4-'));
+  const bytes=Buffer.from('0123456789abcdef');
+  await writeFile(path.join(root,'sample.mp4'),bytes);
+  const game=createGameServer({root});
+  await new Promise(resolve=>game.server.listen(0,'127.0.0.1',resolve));
+  const origin=`http://127.0.0.1:${game.server.address().port}`;
+  t.after(async()=>{await game.close();await rm(root,{recursive:true,force:true});});
+
+  const response=await fetch(`${origin}/sample.mp4`,{headers:{Range:'bytes=4-9'}});
+  assert.equal(response.status,206);
+  assert.equal(response.headers.get('content-type'),'video/mp4');
+  assert.equal(response.headers.get('accept-ranges'),'bytes');
+  assert.equal(response.headers.get('content-range'),`bytes 4-9/${bytes.length}`);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes.subarray(4,10));
+
+  const suffix=await fetch(`${origin}/sample.mp4`,{headers:{Range:'bytes=-4'}});
+  assert.equal(suffix.status,206);
+  assert.deepEqual(Buffer.from(await suffix.arrayBuffer()),bytes.subarray(-4));
+  const unsatisfiable=await fetch(`${origin}/sample.mp4`,{headers:{Range:'bytes=40-50'}});
+  assert.equal(unsatisfiable.status,416);
 });
 
 test('real socket disconnect and refresh restore the same active room and reject token reuse',async t=>{

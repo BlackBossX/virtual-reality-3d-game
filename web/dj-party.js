@@ -4,6 +4,13 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {loadStageMan, createStageGuest} from './stage-crowd.js';
 
 const stageModelUrl = new URL('../characters/m3_demo_day_stage.glb', import.meta.url);
+export const DJ_TRACK_URL = new URL('../Assets/songs/Mahmut Orhan - Game Of.mp3', import.meta.url);
+
+export async function loadDjTrack(context, fetchAsset = fetch) {
+  const response = await fetchAsset(DJ_TRACK_URL);
+  if (!response.ok) throw new Error(`DJ track request failed (${response.status})`);
+  return context.decodeAudioData(await response.arrayBuffer());
+}
 
 // Bay 7 center on the southeast (road- and pavilion-facing) wall of Dharmaloka Hall,
 // matching the marked entrance location while clearing veranda posts and the wall plaque.
@@ -490,6 +497,12 @@ export class IndoorDjParty {
     this.crowdElapsed = 0;
     this.visualElapsed = 0;
     this.audioElapsed = 0;
+    this.context = null;
+    this.filter = null;
+    this.gain = null;
+    this.buffer = null;
+    this.source = null;
+    this.trackLoadPromise = null;
     this._localPos = new THREE.Vector3();
   }
 
@@ -925,7 +938,6 @@ export class IndoorDjParty {
       this.crowdElapsed = 0;
     }
 
-    // Update DJ music playback & realistic doorway low-pass muffling
     this.audioElapsed += dt;
     if (this.audioElapsed < 0.06) return;
     this.audioElapsed = 0;
@@ -950,10 +962,14 @@ export class IndoorDjParty {
       this.gain.gain.value = 0;
       this.filter.connect(this.gain);
       this.gain.connect(context.destination);
-      this.buffer = createDjMixBuffer(context);
+      this.trackLoadPromise = loadDjTrack(context).then(buffer => {
+        this.buffer = buffer;
+      }).catch(error => {
+        console.error('The supplied DJ party track could not be loaded.', error);
+      });
     }
 
-    if (!this.source) {
+    if (!this.source && this.buffer) {
       this.source = context.createBufferSource();
       this.source.buffer = this.buffer;
       this.source.loop = true;
