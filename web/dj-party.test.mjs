@@ -7,6 +7,13 @@ import {
   IndoorDjParty,
   DOOR_ORIGIN,
   DOOR_YAW,
+  COCKTAIL_BAR,
+  COCKTAIL_MENU,
+  COCKTAIL_DIZZY_MS,
+  COCKTAIL_SERVE_TOTAL_MS,
+  cocktailById,
+  cocktailDizzyStrength,
+  cocktailServePhase,
   drawLightningScreen,
   createDjMixBuffer,
   DJ_TRACK_URL,
@@ -142,6 +149,57 @@ test('Dharmaloka doorway opens Bay 7 for walking and camera clearance while encl
   ray.set(player.clone().add(new THREE.Vector3(0, 0.85, 0)), inwardDir);
   ray.far = 1.5;
   assert.ok(ray.intersectObjects(party.colliders, false).length > 0, 'DJ console on stage deck has solid collision');
+
+  // Cocktail bar sits on the right wall with a serving front, solid collision, and buy radius
+  assert.ok(party.group.getObjectByName('DJ_Club_Cocktail_Neon'), 'cocktail neon trim is present');
+  assert.ok(party.group.getObjectByName('DJ_Club_Cocktail_Sign'), 'cocktail menu sign is present');
+  const barStand = party.group.localToWorld(new THREE.Vector3(
+    COCKTAIL_BAR.standX,
+    0.93,
+    COCKTAIL_BAR.z
+  ));
+  assert.equal(party.nearCocktailBar(barStand), true, 'standing in front of the bar is in buy range');
+  assert.equal(party.nearCocktailBar(insideCenter), false, 'dance-floor centre is outside the bar radius');
+  const counterBack = COCKTAIL_BAR.counterX + COCKTAIL_BAR.counterDepth / 2;
+  const shelfFront = COCKTAIL_BAR.shelfX - COCKTAIL_BAR.shelfDepth / 2;
+  assert.ok(shelfFront - counterBack > 1.0, 'bartender bay must leave over 1 m behind the counter');
+  assert.ok(
+    COCKTAIL_BAR.tenderX > counterBack && COCKTAIL_BAR.tenderX < shelfFront,
+    'bartender stands inside the open bay'
+  );
+  assert.equal(COCKTAIL_MENU.length, 4, 'club bar lists four priced cocktails');
+  assert.ok(COCKTAIL_MENU.every(drink => Number.isFinite(drink.price) && drink.price > 0));
+  assert.equal(cocktailById('stage-light')?.price, 600);
+  assert.equal(COCKTAIL_DIZZY_MS, 30000);
+  assert.ok(cocktailDizzyStrength(1000, 1000 + COCKTAIL_DIZZY_MS) > 0.9);
+  assert.equal(cocktailDizzyStrength(1000 + COCKTAIL_DIZZY_MS, 1000 + COCKTAIL_DIZZY_MS), 0);
+  assert.equal(cocktailDizzyStrength(1000, 1000 + COCKTAIL_DIZZY_MS, true), 0, 'reduced motion disables dizzy');
+
+  assert.ok(party.group.getObjectByName('DJ_Club_Cocktail_Serve'), 'serve props exist for pour animation');
+  assert.equal(cocktailServePhase(0), 'pour');
+  assert.equal(cocktailServePhase(COCKTAIL_SERVE_TOTAL_MS - 1), 'give');
+  assert.equal(cocktailServePhase(COCKTAIL_SERVE_TOTAL_MS), 'done');
+
+  const buy = party.buyCocktailAt(barStand, 'pink-pulse', 1000);
+  assert.equal(buy.ok, true);
+  assert.equal(buy.pending, true);
+  assert.equal(buy.drink, 'Pink Pulse');
+  assert.equal(buy.price, 520);
+  assert.equal(buy.dizzyMs, 30000);
+  assert.equal(party.servePhase, 'pour');
+  assert.equal(party.buyCocktailAt(barStand, 'pink-pulse', 1200).reason, 'wait', 'orders wait while pouring');
+  assert.equal(party.takeServedCocktail(), null, 'drink is not ready until serve finishes');
+
+  party._updateCocktailServe(1000 + COCKTAIL_SERVE_TOTAL_MS);
+  const served = party.takeServedCocktail();
+  assert.equal(served?.drink, 'Pink Pulse');
+  assert.equal(served?.price, 520);
+  assert.equal(party.servePhase, null);
+  assert.equal(party.buyCocktailAt(barStand, 'nope', 1000 + COCKTAIL_SERVE_TOTAL_MS + 500).reason, 'unknown');
+  const towardBar = party.group.localToWorld(new THREE.Vector3(1, 0, 0)).sub(party.group.localToWorld(new THREE.Vector3(0, 0, 0))).normalize();
+  ray.set(barStand, towardBar);
+  ray.far = 1.6;
+  assert.ok(ray.intersectObjects(party.colliders, false).length > 0, 'cocktail counter blocks walking into the shelf');
 });
 
 test('m3_demo_day_stage loads with replaceable banner screen and indoor dark lighting transitions cleanly', async () => {
