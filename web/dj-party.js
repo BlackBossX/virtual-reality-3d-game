@@ -289,6 +289,79 @@ function makeDoorSignTexture() {
   return tex;
 }
 
+function makeCocktailSignTexture() {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#100818';
+  ctx.fillRect(0, 0, 512, 160);
+  ctx.strokeStyle = '#ff2a9d';
+  ctx.lineWidth = 7;
+  ctx.strokeRect(10, 10, 492, 140);
+  ctx.strokeStyle = '#00f0ff';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(20, 20, 472, 120);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 52px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('COCKTAILS', 256, 68);
+  ctx.fillStyle = '#ffb3d9';
+  ctx.font = '700 20px system-ui, sans-serif';
+  ctx.fillText('MENU · PRICES · ORDER HERE', 256, 112);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Right-side club bar in partyGroup local space (clear of the doorway lane and dance-floor centre).
+// Layout is a U-shaped bay: front counter, bartender work gap (~1.2 m), then back bottle shelf.
+export const COCKTAIL_BAR = {
+  z: -6.4,
+  length: 4.0,
+  height: 1.12,
+  counterX: 6.5,
+  counterDepth: 0.72,
+  shelfX: 8.55,
+  shelfDepth: 0.3,
+  tenderX: 7.52,
+  tenderZ: -6.4,
+  standX: 5.4,
+  nearRadius: 2.35,
+};
+
+export const COCKTAIL_DIZZY_MS = 30000;
+
+export const COCKTAIL_MENU = [
+  {id: 'neon-fizz', name: 'Neon Fizz', price: 450, blurb: 'Citrus glow with club ice', color: 0x00f0ff},
+  {id: 'pink-pulse', name: 'Pink Pulse', price: 520, blurb: 'Strawberry sparkle, soft foam', color: 0xff2a9d},
+  {id: 'cyber-sour', name: 'Cyber Sour', price: 480, blurb: 'Lime, violet bitters, salt rim', color: 0x8b3dff},
+  {id: 'stage-light', name: 'Stage Light', price: 600, blurb: 'House special — bright and strong', color: 0xffb300},
+];
+
+export const COCKTAIL_SERVE_POUR_MS = 1400;
+export const COCKTAIL_SERVE_GIVE_MS = 1000;
+export const COCKTAIL_SERVE_TOTAL_MS = COCKTAIL_SERVE_POUR_MS + COCKTAIL_SERVE_GIVE_MS;
+
+export function cocktailById(id) {
+  return COCKTAIL_MENU.find(drink => drink.id === id) || null;
+}
+
+export function cocktailDizzyStrength(now, dizzyUntil, reducedMotion = false) {
+  if (!(dizzyUntil > now) || reducedMotion) return 0;
+  const remaining = (dizzyUntil - now) / COCKTAIL_DIZZY_MS;
+  return Math.min(1, Math.max(0, remaining * 1.15));
+}
+
+export function cocktailServePhase(elapsedMs) {
+  if (elapsedMs < 0) return null;
+  if (elapsedMs < COCKTAIL_SERVE_POUR_MS) return 'pour';
+  if (elapsedMs < COCKTAIL_SERVE_TOTAL_MS) return 'give';
+  return 'done';
+}
+
 // Synthesize a 3-section 128 BPM stereo EDM / Electro House DJ set buffer (zero network download).
 export function createDjMixBuffer(context) {
   const rate = 24000;
@@ -504,6 +577,20 @@ export class IndoorDjParty {
     this.source = null;
     this.trackLoadPromise = null;
     this._localPos = new THREE.Vector3();
+    this.cocktailStandLocal = new THREE.Vector3(
+      COCKTAIL_BAR.standX,
+      FLOOR_Y,
+      COCKTAIL_BAR.z
+    );
+    this.lastCocktailAt = -Infinity;
+    this.cocktailFlashUntil = 0;
+    this.cocktailNeon = null;
+    this.bartender = null;
+    this.serveProps = null;
+    this.servePhase = null;
+    this.serveStartedAt = 0;
+    this.serveOrder = null;
+    this.readyServe = null;
   }
 
   place(scene, campusRoot, renderer) {
@@ -639,6 +726,45 @@ export class IndoorDjParty {
     addNeon(0.46, 0.03, 0.46, -0.42, RISER_Y + 0.88, -18.95, 0xff2a9d);
     addNeon(0.46, 0.03, 0.46, 0.42, RISER_Y + 0.88, -18.95, 0x00f0ff);
 
+    // Cocktail sales bar — U-shaped bay with clear bartender standing space between counter and shelf
+    const barZ = COCKTAIL_BAR.z;
+    const barLen = COCKTAIL_BAR.length;
+    const barH = COCKTAIL_BAR.height;
+    const counterX = COCKTAIL_BAR.counterX;
+    const counterDepth = COCKTAIL_BAR.counterDepth;
+    const shelfX = COCKTAIL_BAR.shelfX;
+    const shelfDepth = COCKTAIL_BAR.shelfDepth;
+    const bayDepth = shelfX - counterX; // spans counter centre to shelf centre (~2m)
+    // Front serving counter (customer side)
+    addSolid(counterDepth, barH, barLen, counterX, FLOOR_Y + barH / 2, barZ, 0x1a1528);
+    addSolid(counterDepth + 0.14, 0.09, barLen + 0.1, counterX - 0.04, FLOOR_Y + barH + 0.045, barZ, 0x2c243c);
+    addNeon(0.05, 0.05, barLen - 0.2, counterX - counterDepth / 2 - 0.02, FLOOR_Y + barH + 0.08, barZ, 0xff2a9d);
+    // Back bottle wall / shelf (leaves ~1.2 m work gap for the bartender)
+    addSolid(shelfDepth, 2.05, barLen - 0.1, shelfX, FLOOR_Y + 1.1, barZ, 0x12101c);
+    addSolid(shelfDepth + 0.04, 0.08, barLen - 0.35, shelfX, FLOOR_Y + 1.55, barZ, 0x1e1830);
+    addSolid(shelfDepth + 0.04, 0.08, barLen - 0.35, shelfX, FLOOR_Y + 2.05, barZ, 0x1e1830);
+    addNeon(0.05, 1.7, 0.05, shelfX - shelfDepth / 2 - 0.02, FLOOR_Y + 1.7, barZ - barLen / 2 + 0.15, 0x00f0ff);
+    addNeon(0.05, 1.7, 0.05, shelfX - shelfDepth / 2 - 0.02, FLOOR_Y + 1.7, barZ + barLen / 2 - 0.15, 0xff2a9d);
+    // End returns enclose the bartender bay so players cannot walk into the work gap
+    const returnDepth = bayDepth + counterDepth / 2 + shelfDepth / 2;
+    const returnX = (counterX + shelfX) / 2;
+    addSolid(returnDepth, barH + 0.08, 0.16, returnX, FLOOR_Y + (barH + 0.08) / 2, barZ - barLen / 2, 0x151221);
+    addSolid(returnDepth, barH + 0.08, 0.16, returnX, FLOOR_Y + (barH + 0.08) / 2, barZ + barLen / 2, 0x151221);
+    addNeon(returnDepth - 0.2, 0.04, 0.04, returnX, FLOOR_Y + barH + 0.06, barZ - barLen / 2, 0x8b3dff);
+    addNeon(returnDepth - 0.2, 0.04, 0.04, returnX, FLOOR_Y + barH + 0.06, barZ + barLen / 2, 0x8b3dff);
+    const bottleColors = [0xff2a9d, 0x00f0ff, 0xffb300, 0x8b3dff, 0x18f2a5, 0xf43f5e];
+    for (let i = 0; i < 6; i++) {
+      const bz = barZ - 1.35 + i * 0.54;
+      addSolid(0.11, 0.42, 0.11, shelfX - 0.02, FLOOR_Y + 1.76, bz, bottleColors[i]);
+      addSolid(0.07, 0.1, 0.07, shelfX - 0.02, FLOOR_Y + 2.02, bz, 0xe8e4ef);
+      addNeon(0.04, 0.04, 0.04, shelfX - 0.12, FLOOR_Y + 1.62, bz, bottleColors[i]);
+    }
+    for (let i = 0; i < 4; i++) {
+      const gz = barZ - 1.0 + i * 0.6;
+      addSolid(0.09, 0.16, 0.09, counterX - 0.12, FLOOR_Y + barH + 0.17, gz, 0xdce9ff);
+      addSolid(0.07, 0.05, 0.07, counterX - 0.12, FLOOR_Y + barH + 0.1, gz, bottleColors[i % bottleColors.length]);
+    }
+
     // Walkable club floor, continuous road-to-doorway entrance mat, and walkable m3_demo_day_stage deck + front steps
     addGround(3.4, 0.085, 3.3, 0, 0.0425, 1.2, 0x161622); // spans z=[-0.45, +2.85] smoothly bridging road & club floor
     addGround(HALL_HALF_X * 2, FLOOR_Y, hallDepth + 0.6, 0, FLOOR_Y / 2, hallMidZ + 0.1, 0x0b0915);
@@ -685,6 +811,107 @@ export class IndoorDjParty {
       doorSign.position.set(0, 3.01, 0.09);
       this.group.add(doorSign);
     }
+
+    // Cocktail bar menu board facing the dance floor (canvas texture in browser; solid fallback in tests)
+    const cocktailSignTex = makeCocktailSignTexture();
+    const cocktailSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.85, 0.58),
+      cocktailSignTex
+        ? new THREE.MeshBasicMaterial({map: cocktailSignTex, toneMapped: false, side: THREE.DoubleSide})
+        : new THREE.MeshBasicMaterial({color: 0xff2a9d, toneMapped: false, side: THREE.DoubleSide})
+    );
+    cocktailSign.name = 'DJ_Club_Cocktail_Sign';
+    cocktailSign.position.set(counterX - counterDepth / 2 - 0.03, FLOOR_Y + 2.35, barZ);
+    cocktailSign.rotation.y = -Math.PI / 2;
+    this.group.add(cocktailSign);
+
+    // Extra neon flash strip along the serving edge (tinted on purchase)
+    this.cocktailNeon = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.06, barLen - 0.25),
+      new THREE.MeshBasicMaterial({color: 0xff2a9d, toneMapped: false})
+    );
+    this.cocktailNeon.name = 'DJ_Club_Cocktail_Neon';
+    this.cocktailNeon.position.set(counterX - counterDepth / 2 - 0.03, FLOOR_Y + barH + 0.14, barZ);
+    this.group.add(this.cocktailNeon);
+
+    this._buildCocktailServeProps(counterX, barZ, counterDepth, barH);
+  }
+
+  _buildCocktailServeProps(counterX, barZ, counterDepth, barH) {
+    const props = new THREE.Group();
+    props.name = 'DJ_Club_Cocktail_Serve';
+    props.visible = false;
+
+    const bottle = new THREE.Group();
+    bottle.name = 'Cocktail_Serve_Bottle';
+    const bottleBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.045, 0.055, 0.28, 8),
+      new THREE.MeshStandardMaterial({color: 0x1a2030, roughness: 0.35, metalness: 0.2})
+    );
+    bottleBody.position.y = 0.14;
+    const bottleNeck = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.018, 0.03, 0.1, 6),
+      new THREE.MeshStandardMaterial({color: 0x11151f, roughness: 0.4, metalness: 0.15})
+    );
+    bottleNeck.position.y = 0.32;
+    const bottleLiquid = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.038, 0.048, 0.2, 8),
+      new THREE.MeshBasicMaterial({color: 0x00f0ff, toneMapped: false, transparent: true, opacity: 0.85})
+    );
+    bottleLiquid.position.y = 0.12;
+    bottle.add(bottleBody, bottleNeck, bottleLiquid);
+    // Bottle rests on the bartender side of the front counter for the pour
+    bottle.position.set(counterX + 0.08, FLOOR_Y + barH + 0.02, barZ + 0.45);
+    props.add(bottle);
+
+    const glass = new THREE.Group();
+    glass.name = 'Cocktail_Serve_Glass';
+    const glassWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.04, 0.16, 10, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: 0xdce9ff,
+        roughness: 0.15,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide,
+      })
+    );
+    glassWall.position.y = 0.08;
+    const glassFill = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.048, 0.035, 1, 10),
+      new THREE.MeshBasicMaterial({color: 0x00f0ff, toneMapped: false, transparent: true, opacity: 0.9})
+    );
+    glassFill.position.y = 0.02;
+    glassFill.scale.y = 0.001;
+    glassFill.visible = false;
+    glass.add(glassWall, glassFill);
+    glass.position.set(counterX - 0.18, FLOOR_Y + barH + 0.02, barZ - 0.1);
+    props.add(glass);
+
+    const stream = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.012, 0.012, 1, 6),
+      new THREE.MeshBasicMaterial({color: 0x00f0ff, toneMapped: false, transparent: true, opacity: 0.75})
+    );
+    stream.name = 'Cocktail_Serve_Stream';
+    stream.visible = false;
+    props.add(stream);
+
+    this.group.add(props);
+    this.serveProps = {
+      root: props,
+      bottle,
+      bottleLiquid,
+      glass,
+      glassFill,
+      stream,
+      glassHome: glass.position.clone(),
+      bottleHome: bottle.position.clone(),
+      barX: counterX,
+      barZ,
+      barH,
+      standX: COCKTAIL_BAR.standX,
+    };
   }
 
   _buildScreensAndLights() {
@@ -838,6 +1065,33 @@ export class IndoorDjParty {
         this.dancers.push(guest);
       }
 
+      // Bartender behind the right-wall cocktail counter, facing customers
+      const bartender = createStageGuest(manGltf, 44);
+      const barShirt = new THREE.Color(0x1b2438);
+      const barPants = new THREE.Color(0x10131c);
+      bartender.rig.root.traverse(node => {
+        if (!node.isSkinnedMesh) return;
+        const colors = node.geometry.attributes.color;
+        for (const range of manGltf.clothingRanges) {
+          const shade = range.material === 'Shirt' ? barShirt : range.material === 'Pants' ? barPants : null;
+          if (!shade) continue;
+          for (let i = range.start; i < range.start + range.count; i++) {
+            colors.setXYZ(i, shade.r, shade.g, shade.b);
+          }
+        }
+        colors.needsUpdate = true;
+      });
+      bartender.profile.action = 'Idle';
+      bartender.profile.speed = 1;
+      bartender.rig.setAnimation('Idle');
+      for (let i = 0; i < 6; i++) bartender.rig.mixer.update(0.05);
+      // Stand in the open bay between front counter and back shelf, facing customers
+      bartender.rig.root.position.set(COCKTAIL_BAR.tenderX, FLOOR_Y, COCKTAIL_BAR.tenderZ);
+      bartender.rig.root.rotation.y = -Math.PI / 2;
+      bartender.rig.root.name = 'DJ_Club_Bartender';
+      this.group.add(bartender.rig.root);
+      this.bartender = bartender;
+
       this.stageLoaded = true;
     } catch (error) {
       console.warn('Indoor DJ party assets could not load.', error);
@@ -859,6 +1113,147 @@ export class IndoorDjParty {
     );
   }
 
+  nearCocktailBar(worldPoint) {
+    this._localPos.copy(worldPoint);
+    this.group.worldToLocal(this._localPos);
+    if (
+      Math.abs(this._localPos.x) > HALL_HALF_X + 0.3 ||
+      this._localPos.z > -0.05 ||
+      this._localPos.z < HALL_BACK_Z - 0.3
+    ) {
+      return false;
+    }
+    const dx = this._localPos.x - this.cocktailStandLocal.x;
+    const dz = this._localPos.z - this.cocktailStandLocal.z;
+    return Math.hypot(dx, dz) <= COCKTAIL_BAR.nearRadius;
+  }
+
+  buyCocktailAt(worldPoint, drinkId = COCKTAIL_MENU[0].id, now = performance.now()) {
+    if (!this.nearCocktailBar(worldPoint)) return {ok: false, reason: 'far'};
+    const drink = cocktailById(drinkId);
+    if (!drink) return {ok: false, reason: 'unknown'};
+    if (this.servePhase || now - this.lastCocktailAt < COCKTAIL_SERVE_TOTAL_MS + 400) {
+      return {ok: false, reason: 'wait'};
+    }
+    this.lastCocktailAt = now;
+    this.cocktailFlashUntil = now + COCKTAIL_SERVE_TOTAL_MS;
+    if (this.cocktailNeon?.material) this.cocktailNeon.material.color.setHex(0xfff0a8);
+    this._startCocktailServe(drink, now);
+    return {
+      ok: true,
+      pending: true,
+      drink: drink.name,
+      drinkId: drink.id,
+      price: drink.price,
+      dizzyMs: COCKTAIL_DIZZY_MS,
+      serveMs: COCKTAIL_SERVE_TOTAL_MS,
+    };
+  }
+
+  takeServedCocktail() {
+    const served = this.readyServe;
+    this.readyServe = null;
+    return served;
+  }
+
+  _startCocktailServe(drink, now) {
+    this.servePhase = 'pour';
+    this.serveStartedAt = now;
+    this.serveOrder = drink;
+    this.readyServe = null;
+    const color = new THREE.Color(drink.color);
+    if (this.serveProps) {
+      const {root, bottle, bottleLiquid, glass, glassFill, stream, glassHome, bottleHome} = this.serveProps;
+      root.visible = true;
+      bottle.position.copy(bottleHome);
+      bottle.rotation.set(0, 0, 0);
+      glass.position.copy(glassHome);
+      glass.rotation.set(0, 0, 0);
+      bottleLiquid.material.color.copy(color);
+      glassFill.material.color.copy(color);
+      stream.material.color.copy(color);
+      glassFill.scale.y = 0.001;
+      glassFill.position.y = 0.02;
+      glassFill.visible = true;
+      stream.visible = false;
+    }
+    if (this.bartender) this.bartender.rig.setAnimation('Wave');
+  }
+
+  _resetCocktailServeProps() {
+    if (!this.serveProps) return;
+    const {root, bottle, glass, glassFill, stream, glassHome, bottleHome} = this.serveProps;
+    root.visible = false;
+    bottle.position.copy(bottleHome);
+    bottle.rotation.set(0, 0, 0);
+    glass.position.copy(glassHome);
+    glass.rotation.set(0, 0, 0);
+    glassFill.scale.y = 0.001;
+    glassFill.visible = false;
+    stream.visible = false;
+  }
+
+  _updateCocktailServe(time) {
+    if (!this.servePhase || !this.serveOrder) return;
+    const elapsed = time - this.serveStartedAt;
+    const phase = cocktailServePhase(elapsed);
+    const props = this.serveProps;
+
+    if (phase === 'pour') {
+      this.servePhase = 'pour';
+      if (props) {
+        const t = Math.min(1, elapsed / COCKTAIL_SERVE_POUR_MS);
+        props.bottle.rotation.z = -0.85 * Math.min(1, t / 0.25);
+        props.glassFill.scale.y = Math.max(0.001, 0.14 * t);
+        props.glassFill.position.y = 0.02 + props.glassFill.scale.y * 0.5;
+        const bottleTip = props.bottle.position.clone().add(new THREE.Vector3(-0.02, 0.34, 0));
+        const glassTop = props.glass.position.clone().add(new THREE.Vector3(0, 0.16, 0));
+        const mid = bottleTip.clone().add(glassTop).multiplyScalar(0.5);
+        const length = bottleTip.distanceTo(glassTop);
+        props.stream.position.copy(mid);
+        props.stream.scale.set(1, Math.max(0.05, length), 1);
+        props.stream.lookAt(glassTop);
+        props.stream.rotateX(Math.PI / 2);
+        props.stream.visible = t > 0.08 && t < 0.98;
+      }
+      return;
+    }
+
+    if (phase === 'give') {
+      if (this.servePhase !== 'give') {
+        this.servePhase = 'give';
+        if (this.bartender) this.bartender.rig.setAnimation('Cheer');
+        if (props) {
+          props.stream.visible = false;
+          props.bottle.rotation.z = 0;
+        }
+      }
+      if (props) {
+        const t = Math.min(1, (elapsed - COCKTAIL_SERVE_POUR_MS) / COCKTAIL_SERVE_GIVE_MS);
+        const ease = t * t * (3 - 2 * t);
+        const handoffX = props.standX + 0.35;
+        props.glass.position.set(
+          props.glassHome.x + (handoffX - props.glassHome.x) * ease,
+          props.glassHome.y + 0.04 * Math.sin(ease * Math.PI),
+          props.glassHome.z
+        );
+      }
+      return;
+    }
+
+    // Serve complete — drink reaches the customer
+    this.readyServe = {
+      drink: this.serveOrder.name,
+      drinkId: this.serveOrder.id,
+      price: this.serveOrder.price,
+      dizzyMs: COCKTAIL_DIZZY_MS,
+    };
+    this.servePhase = null;
+    this.serveOrder = null;
+    this._resetCocktailServeProps();
+    if (this.bartender) this.bartender.rig.setAnimation('Idle');
+  }
+
   silence() {
     if (this.gain && this.context) {
       this.gain.gain.setTargetAtTime(0, this.context.currentTime, 0.06);
@@ -871,6 +1266,17 @@ export class IndoorDjParty {
     const doorDistance = Math.hypot(this._localPos.x, this._localPos.z);
     this.isInside = this.containsPoint(player);
 
+    if (this.cocktailNeon?.material) {
+      if (time < this.cocktailFlashUntil) {
+        const flash = 0.55 + 0.45 * Math.sin(time * 0.02);
+        this.cocktailNeon.material.color.setRGB(1, 0.85 * flash, 0.35 * flash);
+      } else {
+        this.cocktailNeon.material.color.setHex(0xff2a9d);
+      }
+    }
+
+    this._updateCocktailServe(time);
+
     // Stream stage GLB & dancers on demand as the player approaches Dharmaloka Hall
     if ((this.isInside || doorDistance < 68) && !this.stageLoaded && time >= this.retryAt) {
       this._loadPartyAssets();
@@ -878,6 +1284,8 @@ export class IndoorDjParty {
 
     const showInteriorActors = this.isInside || (this._localPos.z > -0.5 && doorDistance < 28);
     for (const dancer of this.dancers) dancer.rig.root.visible = showInteriorActors;
+    if (this.bartender) this.bartender.rig.root.visible = showInteriorActors;
+    if (this.serveProps?.root) this.serveProps.root.visible = showInteriorActors && !!this.servePhase;
     for (const beam of this.lasers) beam.visible = showInteriorActors && !reducedMotion;
 
     const timeSec = time * 0.001;
@@ -921,8 +1329,8 @@ export class IndoorDjParty {
         }
       }
 
-      // Animate dancing crowd (24 Hz inside, 12 Hz from outside doorway)
-      if (active && this.dancers.length) {
+      // Animate dancing crowd + bartender (24 Hz inside, 12 Hz from outside doorway)
+      if (active && (this.dancers.length || this.bartender)) {
         this.crowdElapsed += dt;
         const interval = this.isInside ? 1 / 24 : 1 / 12;
         if (this.crowdElapsed >= interval) {
@@ -931,6 +1339,7 @@ export class IndoorDjParty {
           for (const dancer of this.dancers) {
             dancer.rig.mixer.update(step * dancer.profile.speed);
           }
+          if (this.bartender) this.bartender.rig.mixer.update(step);
         }
       }
     } else {
