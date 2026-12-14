@@ -45,7 +45,7 @@
 .stereo #carrom-panel{bottom:12px;width:min(540px,calc(100% - 16px));padding:8px}
 @media(max-width:650px){#carrom-panel{bottom:70px;padding:9px;gap:6px}#carrom-panel button{min-height:42px;padding:5px 4px;font-size:11px}.carrom-heading strong{font-size:12px}.carrom-heading span,#carrom-turn{font-size:11px}.stereo #carrom-panel{bottom:8px}}
 
-body.carrom-board-view header,body.carrom-board-view footer,body.carrom-board-view #panel,body.carrom-board-view #social-controls,body.carrom-board-view #game-team,body.carrom-board-view #enable-sound,body.carrom-board-view #jump,body.carrom-board-view #bench-action,body.carrom-board-view #auditorium-seat,body.carrom-board-view #cricket-prompt,body.carrom-board-view #carrom-panel{display:none!important}
+body.carrom-board-view header,body.carrom-board-view footer,body.carrom-board-view #panel,body.carrom-board-view #social-controls,body.carrom-board-view #game-team,body.carrom-board-view #enable-sound,body.carrom-board-view #jump,body.carrom-board-view #bench-action,body.carrom-board-view #auditorium-seat,body.carrom-board-view #cricket-prompt,body.carrom-board-view #carrom-panel,body.carrom-board-view #canteen-snack-panel,body.carrom-board-view #energy-boost-badge{display:none!important}
 #carrom-leave-view{position:fixed;z-index:12;left:16px;top:50%;transform:translateY(-50%);min-height:44px;background:#16352f;color:#f8efd4;border:2px solid #e6c77e;border-radius:8px;padding:9px 13px;touch-action:manipulation}
 #carrom-board-controls{position:fixed;z-index:12;right:16px;bottom:16px;display:grid;grid-template-columns:repeat(2,minmax(82px,auto));gap:6px}
 #carrom-board-controls button{min-height:42px;padding:7px 10px;background:#16352fd9;border-color:#e6c77e;color:#f8efd4;font-size:12px;touch-action:manipulation}
@@ -92,3 +92,22 @@ body.carrom-board-view header,body.carrom-board-view footer,body.carrom-board-vi
 #cricket-prompt[data-scorecard-only=true] .cricket-meta strong{font-size:11px}
 #cricket-prompt[data-scorecard-only=true] .cricket-meta #cricket-detail{font-size:10px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cricket-prompt[data-scorecard-only=true] .cricket-meta .cricket-scorecard strong{font-size:15px}
+#canteen-snack-panel{position:fixed;z-index:7;left:50%;bottom:74px;transform:translateX(-50%);width:min(520px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;padding:12px;background:#16352ff2;border:2px solid #e6c77e;border-radius:10px;box-shadow:0 10px 28px #061c1775}
+.snack-heading{display:flex;flex-direction:column;gap:3px}.snack-heading strong{font-size:13px;color:#ffe4ac}.snack-heading span{font-size:12px;color:#e0eadc}
+.snack-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#canteen-snack-panel button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 8px;font-size:12px;font-weight:700;border-color:#e6c77e;touch-action:manipulation}
+.snack-icon{width:24px;height:24px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid #fff3d1}
+#snack-eat{background:#efb765;color:#1e3330;border-color:#ffe4ac}
+#snack-water{background:#245f73;color:#f6fbff;border-color:#8fd9ff}
+#snack-juice{background:#c86a24;color:#fff8ee;border-color:#ffd099}
+#canteen-snack-panel button[data-active=true]{outline:2px solid var(--accent);outline-offset:2px}
+.in-lobby #canteen-snack-panel,.in-party #canteen-snack-panel{display:none!important}
+.stereo #canteen-snack-panel{bottom:10px;padding:7px;width:min(460px,calc(100% - 16px));gap:5px}
+.stereo #canteen-snack-panel button{min-height:38px;padding:4px 6px;font-size:11px}
+.stereo .snack-icon{width:18px;height:18px}
+@media(max-width:650px){#canteen-snack-panel{bottom:70px;padding:8px;gap:6px}#canteen-snack-panel button{min-height:42px;padding:5px 4px;font-size:11px;gap:4px}.snack-icon{width:20px;height:20px}.snack-heading strong{font-size:12px}.snack-heading span{font-size:11px}.stereo #canteen-snack-panel{bottom:8px}}
+@media(max-height:550px){#canteen-snack-panel{bottom:12px;padding:7px}#energy-boost-badge{top:10px;font-size:11px;padding:4px 10px}}
+#energy-boost-badge{position:fixed;z-index:6;left:50%;top:22px;transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:#16352feb;border:2px solid #ffc83d;color:#fff3c4;font-size:13px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums;box-shadow:0 6px 20px #ffc83d40;pointer-events:none;white-space:nowrap}
+.in-lobby #energy-boost-badge,.in-party #energy-boost-badge{display:none!important}
+.stereo #energy-boost-badge{top:10px;font-size:11px;padding:4px 10px}
+@media(max-width:650px){#energy-boost-badge{top:74px;font-size:12px;padding:5px 11px}}

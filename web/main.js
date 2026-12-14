@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { movement, clampPitch, JumpMotion, RunCameraMotion } from './movement.mjs';
+import { movement, clampPitch, isWalkableGround, JumpMotion, RunCameraMotion } from './movement.mjs?v=terrace-walk-1';
 import {createLobby} from './lobby.js';
 import {loadCharacter,createCharacter} from './characters.js';
 import {RoomClient} from './network.js?v=canteen-carrom-1';
@@ -19,8 +19,10 @@ import {CricketMatch,shouldShowScorecard} from './cricket-pitch.js';
 import {IndoorDjParty} from './dj-party.js?v=auditorium-audio-1';
 import {findBenchSeats,findAvailableBench} from './bench-seating.mjs';
 import {createCampusBikePark} from './campus-bike-park.mjs';
+import {createCampusBorderFence} from './campus-border-fence.mjs?v=mobile-opt-1';
 import {CampusTheatre} from './campus-theatre.mjs?v=canteen-carrom-1';
 import {CampusCarrom} from './campus-carrom.mjs?v=carrom-board-view-4';
+import {CanteenSnacks} from './canteen-snacks.mjs?v=mobile-opt-1';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world'), scene = new THREE.Scene();
@@ -57,6 +59,7 @@ const christmasDisplay=new ChristmasDisplay();
 const djParty=new IndoorDjParty();
 const campusTheatre=new CampusTheatre({videoUrl:document.body.dataset.theatreVideoUrl||null});
 const campusCarrom=new CampusCarrom();
+const canteenSnacks=new CanteenSnacks();
 const cricketMatch=new CricketMatch();
 let benchSeats=[],sitting=false,seatAnchor=null,theatreSeatAnchor=null;
 const jumpMotion=new JumpMotion();let jumpRequested=false,savedAt=0;
@@ -83,12 +86,17 @@ function loadCampus(onProgress){
   });
   campusPromise=Promise.all([campus,tree]).then(([gltf,christmasTree])=>{
     campusRoot=gltf.scene;scene.add(gltf.scene);gltf.scene.updateMatrixWorld(true);
-    gltf.scene.traverse(object=>{if(!object.isMesh)return;if(object.userData.mobile_detail){campusDetails.add(object);if(String(object.userData.detail_building).startsWith('furniture_'))meshes.push(object);return;}meshes.push(object);if(/ground|paths|promenade|stairs|side_banks|music[ _]stage/i.test(object.name))grounds.push(object);});
+    gltf.scene.traverse(object=>{if(!object.isMesh)return;if(object.userData.mobile_detail){campusDetails.add(object);if(String(object.userData.detail_building).startsWith('furniture_'))meshes.push(object);return;}meshes.push(object);if(isWalkableGround(object))grounds.push(object);});
     campusTheatre.place(scene,gltf.scene,meshes,grounds);
     campusCarrom.place(scene,gltf.scene,meshes,grounds);
+    canteenSnacks.place(campusCarrom.root,meshes,avatar);
     const bikePark=createCampusBikePark(groundAt);
     campusRoot.add(bikePark);
     bikePark.traverse(object=>{if(object.isMesh)campusDetails.add(object);});
+    const borderFence=createCampusBorderFence(gltf.scene,groundAt);
+    campusRoot.add(borderFence);
+    borderFence.updateWorldMatrix(true,true);
+    if(borderFence.userData.collider)meshes.push(borderFence.userData.collider);
     bounds=new THREE.Box3().setFromObject(gltf.scene);
     benchSeats=findBenchSeats(gltf.scene,groundAt);
     improveTextures(gltf.scene,renderer);
@@ -202,6 +210,33 @@ $('carrom-view-aim-right').onclick=()=>campusCarrom.adjustAim(0.08);
 $('carrom-view-power-down').onclick=()=>campusCarrom.adjustPower(-0.05);
 $('carrom-view-power-up').onclick=()=>campusCarrom.adjustPower(0.05);
 $('carrom-view-strike').onclick=shootCarrom;
+function consumeCanteenItem(itemId){
+  if(!active||!ready||sitting||campusCarrom.isBoardView||!canteenSnacks.nearby)return;
+  const item=canteenSnacks.consume(itemId);
+  if(!item)return;
+  headEmotes.show(avatar,item.emote);
+  bodyAction='Wave';actionUntil=performance.now()+1400;
+  status(item.eatingMessage);
+}
+$('snack-eat').onclick=()=>consumeCanteenItem('snack');
+$('snack-water').onclick=()=>consumeCanteenItem('water');
+$('snack-juice').onclick=()=>consumeCanteenItem('juice');
+function updateSnackControls(){
+  const prompt=canteenSnacks.getPromptState();
+  const boost=canteenSnacks.getBoostState();
+  const badge=$('energy-boost-badge');
+  const showBadge=!!active&&!campusCarrom.isBoardView&&boost.active;
+  badge.hidden=!showBadge;
+  if(showBadge)setCarromText('energy-boost-badge',boost.text);
+  const panel=$('canteen-snack-panel');
+  const visible=!!active&&!sitting&&!campusCarrom.isBoardView&&prompt.visible;
+  panel.hidden=!visible;
+  if(!visible)return;
+  setCarromText('canteen-snack-status',prompt.status);
+  $('snack-eat').dataset.active=String(prompt.activeItem==='snack');
+  $('snack-water').dataset.active=String(prompt.activeItem==='water');
+  $('snack-juice').dataset.active=String(prompt.activeItem==='juice');
+}
 function playCricketTurn(){
   if(!active||!ready)return;
   musicShow.unlock();
@@ -247,7 +282,7 @@ function updateCarromControls(){
   const boardView=!!active&&!!state?.started&&state.players.includes(network.id);
   campusCarrom.setBoardView(scene,boardView);
   document.body.classList.toggle('carrom-board-view',boardView);
-  panel.hidden=!active||!prompt.visible||boardView;
+  panel.hidden=!active||!prompt.visible||boardView||canteenSnacks.nearby;
   $('carrom-board-controls').hidden=!boardView;
   $('carrom-leave-view').hidden=!boardView;
   for(const id of ['carrom-view-aim-left','carrom-view-aim-right','carrom-view-power-down','carrom-view-power-up']) {
@@ -298,7 +333,7 @@ async function enableMotion(){
 }
 $('motion').onclick=enableMotion;
 function start(){if(!ready)return;active=true;$('panel').hidden=true;$('help').setAttribute('aria-expanded','false');$('walking').textContent='Walking';$('start').textContent='Resume walking';}
-function pause(){active=false;sitting=false;seatAnchor=null;theatreSeatAnchor=null;bodyAction=null;$('social-panel').hidden=true;$('social-toggle').setAttribute('aria-expanded','false');$('cricket-prompt').hidden=true;$('bench-action').hidden=true;$('auditorium-seat').hidden=true;keys.clear();jumpRequested=false;musicShow.silence();christmasDisplay.silence();campusTheatre.silence();$('walking').textContent='Paused';}
+function pause(){active=false;sitting=false;seatAnchor=null;theatreSeatAnchor=null;bodyAction=null;$('social-panel').hidden=true;$('social-toggle').setAttribute('aria-expanded','false');$('cricket-prompt').hidden=true;$('bench-action').hidden=true;$('auditorium-seat').hidden=true;$('canteen-snack-panel').hidden=true;$('energy-boost-badge').hidden=true;keys.clear();jumpRequested=false;musicShow.silence();christmasDisplay.silence();campusTheatre.silence();$('walking').textContent='Paused';}
 function help(){if(lobby.visible||party.visible||!$('team-setup').hidden)return;const show=$('panel').hidden;$('panel').hidden=!show;$('help').setAttribute('aria-expanded',String(show));if(show)pause();}
 async function toggleCardboard(){
   if(!ready||lobby.visible||party.visible)return;
@@ -332,6 +367,11 @@ window.addEventListener('keydown',event=>{
     if(event.code==='KeyB'&&active){event.preventDefault();playCricketTurn();}
     if(event.code==='KeyV'&&active)toggleBenchSeat();
     if(event.code==='KeyT'&&active)toggleTheatreSeat();
+    if(active&&canteenSnacks.nearby&&!campusCarrom.isBoardView){
+      if(event.code==='KeyU'){event.preventDefault();consumeCanteenItem('snack');}
+      if(event.code==='KeyO'){event.preventDefault();consumeCanteenItem('water');}
+      if(event.code==='KeyP'){event.preventDefault();consumeCanteenItem('juice');}
+    }
     if(carromOpen&&event.code==='KeyJ')campusCarrom.adjustAim(-0.08);
     if(carromOpen&&event.code==='KeyL')campusCarrom.adjustAim(0.08);
     if(carromOpen&&event.code==='KeyI')campusCarrom.adjustPower(0.05);
@@ -362,7 +402,7 @@ function frame(time){
   camera.getWorldDirection(direction);const heading=Math.atan2(-direction.x,-direction.z);
   let moving=false;
   const sprinting=keys.has('ShiftLeft')||keys.has('ShiftRight');
-  if(active&&ready&&!sitting&&!campusCarrom.isBoardView){const step=movement(Number(keys.has('KeyW'))-Number(keys.has('KeyS')),Number(keys.has('KeyD'))-Number(keys.has('KeyA')),heading,sprinting?4.2:2.3,dt);
+  if(active&&ready&&!sitting&&!campusCarrom.isBoardView){const step=movement(Number(keys.has('KeyW'))-Number(keys.has('KeyS')),Number(keys.has('KeyD'))-Number(keys.has('KeyA')),heading,(sprinting?4.2:2.3)*canteenSnacks.speedMultiplier,dt);
     const next=player.clone().add(new THREE.Vector3(step.x,0,step.z));const distance=Math.hypot(step.x,step.z);
     if(distance>0){ray.set(player.clone().add(new THREE.Vector3(0,.85,0)),new THREE.Vector3(step.x,0,step.z).normalize());ray.far=distance+.3;
       const blocked=ray.intersectObjects(meshes,false).length>0;const floor=groundAt(next);
@@ -385,7 +425,14 @@ function frame(time){
   avatar.position.copy(player);if(sitting&&seatAnchor)avatar.rotation.y=seatAnchor.yaw+Math.PI;avatar.visible=third;
   campusCarrom.update(player,ready?dt:0,network.id,sendCarromEvent);
   campusCarrom.syncTokenMeshes();
+  const snackUpdate=canteenSnacks.update(player,ready?dt:0,reducedMotion.matches,campusCarrom.inside);
+  if(snackUpdate?.activatedBoost){
+    headEmotes.show(avatar,snackUpdate.activatedBoost.boostEmote);
+    bodyAction='Cheer';actionUntil=performance.now()+1200;
+    status(snackUpdate.activatedBoost.message);
+  }
   updateCarromControls();
+  updateSnackControls();
   if(campusCarrom.isBoardView){
     const aspect=cardboard?innerWidth/(2*innerHeight):innerWidth/innerHeight;
     campusCarrom.updateBoardCamera(campusCarrom.viewCamera,aspect);
