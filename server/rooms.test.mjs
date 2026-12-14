@@ -10,23 +10,23 @@ function fixture(options={}){
   return {service,connect,act,messages};
 }
 const profile={name:'Explorer',character:0};
-test('four-player capacity, unique slots, same character allowed, and room-code normalization',()=>{
-  const f=fixture(),players=Array.from({length:5},(_,i)=>f.connect('p'+i));
+test('eight-player capacity, unique slots, same character allowed, and room-code normalization',()=>{
+  const f=fixture(),players=Array.from({length:9},(_,i)=>f.connect('p'+i));
   f.act(players[0],'create',profile);const code=players[0].room;
-  for(let i=1;i<4;i++)f.act(players[i],'join',{...profile,code:code.toLowerCase()});
-  assert.equal(f.service.rooms.get(code).players.size,4);
-  assert.equal(new Set([...f.service.rooms.get(code).players.values()].map(p=>p.slot)).size,4);
-  const result=f.act(players[4],'join',{...profile,code});assert.equal(result.ok,false);assert.match(result.error,/full/);assert.equal(players[4].room,null);f.service.close();
+  for(let i=1;i<8;i++)f.act(players[i],'join',{...profile,code:code.toLowerCase()});
+  assert.equal(f.service.rooms.get(code).players.size,8);
+  assert.equal(new Set([...f.service.rooms.get(code).players.values()].map(p=>p.slot)).size,8);
+  const result=f.act(players[8],'join',{...profile,code});assert.equal(result.ok,false);assert.match(result.error,/full/);assert.equal(players[8].room,null);f.service.close();
 });
-test('all ready begins loading; all loaded begins play with four distinct spawns',()=>{
-  const f=fixture(),players=Array.from({length:4},(_,i)=>f.connect('p'+i));f.act(players[0],'create',profile);const code=players[0].room;
-  for(let i=1;i<4;i++)f.act(players[i],'join',{...profile,code});
+test('all ready begins loading; all loaded begins play with eight distinct spawns',()=>{
+  const f=fixture(),players=Array.from({length:8},(_,i)=>f.connect('p'+i));f.act(players[0],'create',profile);const code=players[0].room;
+  for(let i=1;i<8;i++)f.act(players[i],'join',{...profile,code});
   const room=f.service.rooms.get(code);
-  for(let i=0;i<3;i++)f.act(players[i],'ready',{ready:true});assert.equal(room.phase,'waiting');
-  f.act(players[3],'ready',{ready:true});assert.equal(room.phase,'loading');
-  for(let i=0;i<3;i++)f.act(players[i],'loaded');assert.equal(room.phase,'loading');
-  f.act(players[3],'loaded');assert.equal(room.phase,'playing');
-  assert.equal(new Set(f.service.snapshot(room).players.map(p=>JSON.stringify(p.spawn))).size,4);f.service.close();
+  for(let i=0;i<7;i++)f.act(players[i],'ready',{ready:true});assert.equal(room.phase,'waiting');
+  f.act(players[7],'ready',{ready:true});assert.equal(room.phase,'loading');
+  for(let i=0;i<7;i++)f.act(players[i],'loaded');assert.equal(room.phase,'loading');
+  f.act(players[7],'loaded');assert.equal(room.phase,'playing');
+  assert.equal(new Set(f.service.snapshot(room).players.map(p=>JSON.stringify(p.spawn))).size,8);f.service.close();
 });
 test('one player cannot start; a new join invalidates previous ready votes',()=>{
   const f=fixture(),a=f.connect('a'),b=f.connect('b');f.act(a,'create',profile);f.act(a,'ready',{ready:true});const room=f.service.rooms.get(a.room);assert.equal(room.phase,'waiting');
@@ -51,7 +51,7 @@ test('name sanitization and finite pose validation',()=>{
   const f=fixture(),a=f.connect('a'),b=f.connect('b');f.act(a,'create',{character:0,name:'<Bad>\u0000 name'});f.act(b,'join',{...profile,code:a.room});const room=f.service.rooms.get(a.room);assert.equal(room.players.get('a').name,'Bad name');
   f.act(a,'ready',{ready:true});f.act(b,'ready',{ready:true});f.act(a,'loaded');f.act(b,'loaded');
   const before=room.players.get('a').pose;f.act(a,'pose',{pose:{x:NaN,y:0,z:0,yaw:0}});assert.equal(room.players.get('a').pose,before);
-  f.act(a,'pose',{pose:{x:25,y:0,z:1,yaw:0,animation:'Walk'}});assert.equal(f.messages.get('b').at(-1).pose.animation,'Walk');f.service.close();
+  f.act(a,'pose',{pose:{x:25,y:0,z:1,yaw:0,animation:'Ride'}});assert.equal(f.messages.get('b').at(-1).pose.animation,'Ride');f.act(a,'pose',{pose:{x:25,y:0,z:1,yaw:0,animation:'Walk'}});assert.equal(f.messages.get('b').at(-1).pose.animation,'Walk');f.service.close();
 });
 
 test('disconnect while loading cancels the start and late loaded messages cannot restart it',()=>{
@@ -88,7 +88,7 @@ test('refresh resumes the same game, character, slot and pose with a private rot
 test('explicit leave invalidates recovery and reserved slots count toward capacity',()=>{
   const f=fixture({reconnectTimeout:300000}),a=f.connect('a');f.act(a,'create',profile);const code=a.room,token=a.resumeToken;
   f.service.disconnect(a);
-  for(let i=0;i<3;i++)f.act(f.connect('b'+i),'join',{...profile,code});
+  for(let i=0;i<7;i++)f.act(f.connect('b'+i),'join',{...profile,code});
   assert.equal(f.act(f.connect('full'),'join',{...profile,code}).ok,false);
   const restored=f.connect('restored');f.act(restored,'resume',{token});const currentToken=restored.resumeToken;
   f.act(restored,'leave');assert.equal(f.act(f.connect('nope'),'resume',{token:currentToken}).ok,false);f.service.close();
@@ -235,5 +235,37 @@ test('a carrom participant can leave the board game without leaving the multipla
   assert.equal(room.carrom,null);
   assert.equal(room.players.size,2);
   assert.deepEqual(f.messages.get('carrom-leave-a').at(-1).event,{k:'reset'});
+  f.service.close();
+});
+
+test('slap events require proximity, stay room-scoped, apply 5s slow duration, and are rate-limited',()=>{
+  const f=fixture(),a=f.connect('slap-a'),b=f.connect('slap-b'),c=f.connect('slap-c');
+  f.act(a,'create',{name:'Alice',character:0});f.act(b,'join',{name:'Bob',character:1,code:a.room});
+  f.act(c,'create',{name:'Other',character:2});
+  const room=f.service.rooms.get(a.room);room.phase='playing';
+  f.service.rooms.get(c.room).phase='playing';
+  // Place Bob far away first: slap must be ignored
+  f.act(a,'pose',{pose:{x:25,y:0,z:0,yaw:0,animation:'Idle'}});
+  f.act(b,'pose',{pose:{x:35,y:0,z:0,yaw:0,animation:'Idle'}});
+  const beforeFar=f.messages.get('slap-b').length;
+  f.act(a,'slap',{to:'slap-b'});
+  assert.equal(f.messages.get('slap-b').length,beforeFar,'far slap is ignored');
+  // Cross-room slap and self-slap must be ignored
+  f.act(c,'pose',{pose:{x:25.5,y:0,z:0,yaw:0,animation:'Idle'}});
+  const beforeOther=f.messages.get('slap-c').length;
+  f.act(a,'slap',{to:'slap-c'});
+  assert.equal(f.messages.get('slap-c').length,beforeOther,'cross-room slap is ignored');
+  // Move Bob within range: slap broadcasts with 5000ms slow duration
+  f.act(b,'pose',{pose:{x:26.5,y:0,z:0,yaw:0,animation:'Idle'}});
+  f.act(a,'slap',{to:'slap-b'});
+  const slapMsg=f.messages.get('slap-b').at(-1);
+  assert.equal(slapMsg.type,'slap');
+  assert.equal(slapMsg.from,'slap-a');
+  assert.equal(slapMsg.to,'slap-b');
+  assert.equal(slapMsg.durationMs,5000);
+  // Immediate repeat slap is rate-limited
+  const afterOne=f.messages.get('slap-b').length;
+  f.act(a,'slap',{to:'slap-b'});
+  assert.equal(f.messages.get('slap-b').length,afterOne,'slap cooldown prevents spam');
   f.service.close();
 });
