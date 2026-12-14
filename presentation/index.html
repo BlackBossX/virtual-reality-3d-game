@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Campus Days — University of Kelaniya Faculty of Science 3D walkthrough presentation">
+  <title>Campus Days · Presentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#stage">Skip to presentation</a>
+
+  <header>
+    <a class="brand" href="#1" aria-label="Campus Days home">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="6" fill="#d7b76c"/>
+        <text x="24" y="31" text-anchor="middle" fill="#153253" font-family="Georgia, serif" font-size="18" font-weight="700">CD</text>
+      </svg>
+      <span class="brand-text">Campus Days</span>
+    </a>
+    <p class="header-caption" id="header-caption">Campus Days</p>
+    <div class="tools">
+      <button type="button" id="source">Source slide</button>
+      <button type="button" id="overview" aria-haspopup="dialog" aria-expanded="false">All slides</button>
+      <button type="button" id="fullscreen">Full screen</button>
+    </div>
+  </header>
+
+  <main id="stage" tabindex="-1">
+    <p class="loading">Loading Campus Days…</p>
+  </main>
+
+  <footer>
+    <div class="chapter">
+      <span id="section-name">Campus Days</span>
+      <span id="counter">01 / 14</span>
+    </div>
+    <div class="progress" aria-hidden="true"><div id="progress-fill"></div></div>
+    <div class="nav">
+      <span class="key-hint">Arrow keys to navigate · F for fullscreen</span>
+      <button type="button" id="previous" aria-label="Previous slide">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button type="button" id="next" aria-label="Next slide">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </footer>
+
+  <div id="fs-counter" aria-hidden="true">01</div>
+  <div id="announce" class="sr-only" aria-live="polite"></div>
+
+  <dialog id="contents" aria-labelledby="contents-title">
+    <div class="dialog-head">
+      <h2 id="contents-title">Explore the presentation</h2>
+      <button type="button" data-close="contents">Close</button>
+    </div>
+    <div id="slide-list"></div>
+  </dialog>
+
+  <dialog id="source-dialog" aria-labelledby="source-title">
+    <div class="dialog-head">
+      <h2 id="source-title">Project links</h2>
+      <button type="button" data-close="source-dialog">Close</button>
+    </div>
+    <div id="source-content"></div>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
