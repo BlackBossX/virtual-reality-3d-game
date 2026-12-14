@@ -84,20 +84,23 @@ export function createCharacter(gltf){
       leg.end.getWorldPosition(origin);leg.lowerLength=leg.knee.distanceTo(origin);
     }
     const beat=.5+.5*Math.cos(t*2);
-    const sitting=current==='Sit';
-    const drop=sitting?0:{Wave:.015,Clap:.035,Cheer:.06,DanceGroove:.045,DanceDisco:.05,DanceSway:.03}[current];
+    const sitting=current==='Sit'||current==='Ride';
+    const limping=current==='Limp';
+    const drop=sitting?0:limping?.07:{Wave:.015,Clap:.035,Cheer:.06,DanceGroove:.045,DanceDisco:.05,DanceSway:.03}[current];
     model.position.y-=drop*(.45+.55*beat)*actionBlend;
     if(current.startsWith('Dance'))model.position.x+=Math.sin(t)*.018*actionBlend;
     model.updateWorldMatrix(true,true);
     legData.forEach((leg,i)=>{
       const phase=t+i*Math.PI,pulse=Math.max(0,Math.sin(phase));
-      const lift=({Wave:.015,Clap:.018,Cheer:.025,DanceGroove:.05,DanceDisco:.075,DanceSway:.025}[current])*pulse;
-      const sideways=current==='DanceSway'?(i===0?1:-1)*.045*pulse:0;
-      const step=current==='DanceDisco'?.06*pulse:current==='DanceGroove'?.035*pulse:0;
+      const lift=limping?(i===1?.12:.04*pulse):({Wave:.015,Clap:.018,Cheer:.025,DanceGroove:.05,DanceDisco:.075,DanceSway:.025}[current])*pulse;
+      const sideways=current==='DanceSway'?(i===0?1:-1)*.045*pulse:limping?(i===1?-.06:0):0;
+      const step=current==='DanceDisco'?.06*pulse:current==='DanceGroove'?.035*pulse:limping?(i===1?-.08:.05*pulse):0;
       if(sitting){
         const reach=leg.upperLength+leg.lowerLength-.00001;
-        const verticalDrop=Math.min(Math.max(0,leg.hip.y-rootPosition.y-.08),reach*.78);
-        const forwardReach=Math.min(.42,Math.sqrt(Math.max(0,reach*reach-verticalDrop*verticalDrop))*.62);
+        const pedal=current==='Ride'?Math.sin(t*2+i*Math.PI):0;
+        const pedalFwd=current==='Ride'?Math.cos(t*2+i*Math.PI)*.12:0;
+        const verticalDrop=Math.min(Math.max(0,leg.hip.y-rootPosition.y-(current==='Ride'?.30+pedal*.11:.08)),reach*.78);
+        const forwardReach=Math.min(.42,Math.sqrt(Math.max(0,reach*reach-verticalDrop*verticalDrop))*.62)+pedalFwd;
         leg.ankle.copy(leg.hip)
           .addScaledVector(forward,forwardReach*rootScale.y*actionBlend)
           .addScaledVector(up,-verticalDrop*rootScale.y*actionBlend);
@@ -138,7 +141,7 @@ export function createCharacter(gltf){
     restoredPositions.clear();
     mixer.update(dt);elapsed+=dt;
     model.position.y=baseY;model.position.x=baseX;model.rotation.z=0;model.rotation.x=0;
-    if(bodyActions.includes(current)||current==='Sit'){
+    if(bodyActions.includes(current)||current==='Sit'||current==='Ride'||current==='Limp'){
       actionBlend=Math.min(1,actionBlend+dt/.2);
       const t=elapsed*4,s=Math.sin(t),c=Math.cos(t);
       if(current==='Sit'){
@@ -146,6 +149,20 @@ export function createCharacter(gltf){
         arms('L',[.62,-.25,.25],[.38,-.55,.65]);
         arms('R',[-.62,-.25,.25],[-.38,-.55,.65]);
         animateLegs(t);
+        return;
+      }else if(current==='Ride'){
+        model.position.y=baseY+(.92-baseHipHeight)*actionBlend;
+        arms('L',[.22,-.28,.86],[.10,-.14,.96]);
+        arms('R',[-.22,-.28,.86],[-.10,-.14,.96]);
+        animateLegs(t);
+        return;
+      }else if(current==='Limp'){
+        const hobble=Math.max(0,Math.sin(t*.85));
+        model.rotation.z=(.12+.08*hobble)*actionBlend;
+        model.rotation.x=(.09+.05*hobble)*actionBlend;
+        arms('L',[.55,-.35,.3],[.25,-.2,.6]);
+        arms('R',[-.15,-.85,.35],[.1,-.9,.45]);
+        animateLegs(t*.85);
         return;
       }else if(current==='Wave'){
         arms('R',[-.65,.55,.12],[.18+s*.3,1,.12]);
@@ -181,7 +198,7 @@ export function createCharacter(gltf){
     const next=actionFor(name),previous=actionFor(current);
     if(next!==previous){next?.reset().fadeIn(.18).play();previous?.fadeOut(.18);}
     if(next)next.paused=bodyActions.includes(name);
-    if(bodyActions.includes(name)||name==='Sit'){elapsed=0;actionBlend=0;}
+    if(bodyActions.includes(name)||name==='Sit'||name==='Ride'||name==='Limp'){elapsed=0;actionBlend=0;}
     current=name;
   },dispose(){mixer.stopAllAction();mixer.uncacheRoot(model);}};
 }

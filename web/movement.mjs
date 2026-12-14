@@ -5,6 +5,14 @@ export function movement(forward, sideways, yaw, speed, dt) {
 }
 export const clampPitch = value => Math.max(-Math.PI * .46, Math.min(Math.PI * .46, value));
 
+const WALKABLE_GROUND_PATTERN = /ground|paths|promenade|stairs|terrace|side_banks|music[ _]stage/i;
+
+export function isWalkableGround(object) {
+  if (!object?.isMesh) return false;
+  return WALKABLE_GROUND_PATTERN.test(object.name || '') ||
+    WALKABLE_GROUND_PATTERN.test(object.parent?.name || '');
+}
+
 export class RunCameraMotion {
   constructor() { this.reset(); }
 
