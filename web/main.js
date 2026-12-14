@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { movement, clampPitch, JumpMotion, RunCameraMotion } from './movement.mjs';
 import {createLobby} from './lobby.js';
 import {loadCharacter,createCharacter} from './characters.js';
-import {RoomClient} from './network.js';
+import {RoomClient} from './network.js?v=canteen-carrom-1';
 import {VoiceChat} from './voice.js';
 import {PartyUI} from './party.js';
 import {RemotePlayers} from './remote-players.js';
@@ -15,7 +15,12 @@ import {coverCampus, createSnowfall} from './snow.js';
 import {FestiveLighting} from './festive-lighting.js';
 import {HeadEmotes} from './emotes.js';
 import {bodyActions,emotes} from './social-catalog.mjs';
-import {addCricketPitch} from './cricket-pitch.js';
+import {CricketMatch,shouldShowScorecard} from './cricket-pitch.js';
+import {IndoorDjParty} from './dj-party.js?v=auditorium-audio-1';
+import {findBenchSeats,findAvailableBench} from './bench-seating.mjs';
+import {createCampusBikePark} from './campus-bike-park.mjs';
+import {CampusTheatre} from './campus-theatre.mjs?v=canteen-carrom-1';
+import {CampusCarrom} from './campus-carrom.mjs?v=carrom-board-view-4';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world'), scene = new THREE.Scene();
@@ -49,6 +54,11 @@ const keys=new Set(), meshes=[], grounds=[];
 const campusDetails=new CampusDetails();
 const musicShow=new MusicShow();
 const christmasDisplay=new ChristmasDisplay();
+const djParty=new IndoorDjParty();
+const campusTheatre=new CampusTheatre({videoUrl:document.body.dataset.theatreVideoUrl||null});
+const campusCarrom=new CampusCarrom();
+const cricketMatch=new CricketMatch();
+let benchSeats=[],sitting=false,seatAnchor=null,theatreSeatAnchor=null;
 const jumpMotion=new JumpMotion();let jumpRequested=false,savedAt=0;
 const runCameraMotion=new RunCameraMotion();
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -57,6 +67,7 @@ const euler=new THREE.Euler(0,0,0,'YXZ'), axis=new THREE.Vector3(0,0,1);
 const correction=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5));
 const status=message=>$('status').textContent=message;
 const network=new RoomClient(),voice=new VoiceChat(network),remotePlayers=new RemotePlayers(scene);
+const sendCricketEvent=event=>network.send('cricket',{event});
 let spawn={x:25,y:.06,z:0},sentAt=0,characterIndex=0;
 
 let campusPromise=null,campusRoot=null;
@@ -73,10 +84,16 @@ function loadCampus(onProgress){
   campusPromise=Promise.all([campus,tree]).then(([gltf,christmasTree])=>{
     campusRoot=gltf.scene;scene.add(gltf.scene);gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse(object=>{if(!object.isMesh)return;if(object.userData.mobile_detail){campusDetails.add(object);if(String(object.userData.detail_building).startsWith('furniture_'))meshes.push(object);return;}meshes.push(object);if(/ground|paths|promenade|stairs|side_banks|music[ _]stage/i.test(object.name))grounds.push(object);});
+    campusTheatre.place(scene,gltf.scene,meshes,grounds);
+    campusCarrom.place(scene,gltf.scene,meshes,grounds);
+    const bikePark=createCampusBikePark(groundAt);
+    campusRoot.add(bikePark);
+    bikePark.traverse(object=>{if(object.isMesh)campusDetails.add(object);});
     bounds=new THREE.Box3().setFromObject(gltf.scene);
+    benchSeats=findBenchSeats(gltf.scene,groundAt);
     improveTextures(gltf.scene,renderer);
     coverCampus(gltf.scene);
-    addCricketPitch(gltf.scene,renderer,meshes);
+    cricketMatch.place(gltf.scene,renderer,meshes,avatar);
     // Lawn between the north end of Dharmaloka Hall and the road.
     if(christmasTree){
       const treeRoot=christmasTree.scene;
@@ -96,6 +113,7 @@ function loadCampus(onProgress){
     return addBuildingSigns(scene,renderer,meshes,groundAt).then(()=>{
     const stage=meshes.find(object=>/music[ _]stage/i.test(object.name));
     if(stage){musicShow.place(scene,stage,renderer,lighting);meshes.splice(meshes.indexOf(stage),1);if(grounds.includes(stage))grounds.splice(grounds.indexOf(stage),1);meshes.push(...musicShow.colliders);grounds.push(...musicShow.colliders);}
+    djParty.place(scene,campusRoot,renderer);meshes.push(...djParty.colliders);grounds.push(...djParty.grounds);
     lighting.placeCampus();lighting.build();
     const floor=groundAt(player);if(floor!==null)player.y=floor;
     ready=true;$('start').disabled=false;$('cardboard').disabled=false;$('start').textContent='Resume walking';
@@ -122,7 +140,18 @@ const party=new PartyUI({network,voice,lobby,prepare:prepareCharacter,onStart:ro
 network.addEventListener('room',event=>{if(event.detail.phase==='playing')remotePlayers.sync(event.detail,network.id);});
 network.addEventListener('pose',event=>remotePlayers.pose(event.detail));
 network.addEventListener('emote',event=>{const remote=remotePlayers.players.get(event.detail.id);if(remote)headEmotes.show(remote.root,event.detail.emote);});
-function chooseAction(name){if(!active||!bodyActions.includes(name))return;bodyAction=name;actionUntil=performance.now()+8000;$('social-status').textContent=name.replace('Dance','Dance: ')+' · move to stop';}
+network.addEventListener('cricket',event=>cricketMatch.receiveNetworkEvent(event.detail.event,event.detail.id,network.room?.hostId));
+network.addEventListener('carrom',event=>campusCarrom.receive(event.detail.event,event.detail.id));
+function resetCarromState(){
+  campusCarrom.state=null;
+  campusCarrom.resetTokenMeshes();
+  campusCarrom.setBoardView(scene,false);
+  document.body.classList.remove('carrom-board-view');
+  $('carrom-board-controls').hidden=true;
+  $('carrom-leave-view').hidden=true;
+}
+for(const eventName of ['reconnecting','disconnected','left'])network.addEventListener(eventName,resetCarromState);
+function chooseAction(name){if(!active||sitting||!bodyActions.includes(name))return;bodyAction=name;actionUntil=performance.now()+8000;$('social-status').textContent=name.replace('Dance','Dance: ')+' · move to stop';}
 function chooseEmote(emoji){const now=performance.now();if(!active||now-lastEmoteAt<500)return;lastEmoteAt=now;headEmotes.show(avatar,emoji);network.send('emote',{emote:emoji});$('social-status').textContent='Emote shown for 2 seconds';}
 function toggleSocial(){const panel=$('social-panel');panel.hidden=!panel.hidden;$('social-toggle').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)panel.querySelector('button').focus();else $('social-toggle').focus();}
 $('social-toggle').onclick=toggleSocial;
@@ -135,10 +164,122 @@ $('close-lobby-info').onclick=()=>{
   [...$('lobby').children].forEach(child=>child.inert=false);
   $('lobby-options').focus();
 };
-$('jump').onclick=()=>{if(active&&ready)jumpRequested=true;};
+$('jump').onclick=()=>{if(active&&ready&&!sitting)jumpRequested=true;};
+function toggleBenchSeat(){
+  if(!active||!ready)return;
+  if(sitting){sitting=false;seatAnchor=null;theatreSeatAnchor=null;playerCharacter?.setAnimation('Idle');return;}
+  const seat=findAvailableBench(benchSeats,player,network.room?.players,network.id);
+  if(!seat){status('This bench is full.');return;}
+  sitting=true;seatAnchor=seat;player.copy(seat.position);yaw=seat.yaw;pitch=0;
+  theatreSeatAnchor=null;
+  avatar.rotation.y=seat.yaw+Math.PI;jumpMotion.reset();jumpRequested=false;keys.clear();bodyAction=null;
+  playerCharacter?.setAnimation('Sit');
+}
+$('bench-action').onclick=toggleBenchSeat;
+function toggleTheatreSeat(){
+  if(!active||!ready)return;
+  if(sitting&&theatreSeatAnchor){sitting=false;seatAnchor=null;theatreSeatAnchor=null;playerCharacter?.setAnimation('Idle');return;}
+  if(sitting)return;
+  const seat=campusTheatre.findAvailableSeat(player,network.room?.players,network.id);
+  if(!seat){status('That auditorium seat is occupied.');return;}
+  sitting=true;seatAnchor=seat;theatreSeatAnchor=seat;player.copy(seat.position);yaw=seat.yaw;pitch=0;
+  avatar.rotation.y=seat.yaw+Math.PI;jumpMotion.reset();jumpRequested=false;keys.clear();bodyAction=null;
+  playerCharacter?.setAnimation('Sit');
+}
+$('auditorium-seat').onclick=toggleTheatreSeat;
+$('carrom-two').onclick=()=>openCarrom(2);
+$('carrom-four').onclick=()=>openCarrom(4);
+$('carrom-join').onclick=joinCarrom;
+$('carrom-strike').onclick=shootCarrom;
+$('carrom-close').onclick=closeCarrom;
+$('carrom-aim-left').onclick=()=>campusCarrom.adjustAim(-0.08);
+$('carrom-aim-right').onclick=()=>campusCarrom.adjustAim(0.08);
+$('carrom-power-down').onclick=()=>campusCarrom.adjustPower(-0.05);
+$('carrom-power-up').onclick=()=>campusCarrom.adjustPower(0.05);
+$('carrom-leave-view').onclick=leaveCarromGame;
+$('carrom-view-aim-left').onclick=()=>campusCarrom.adjustAim(-0.08);
+$('carrom-view-aim-right').onclick=()=>campusCarrom.adjustAim(0.08);
+$('carrom-view-power-down').onclick=()=>campusCarrom.adjustPower(-0.05);
+$('carrom-view-power-up').onclick=()=>campusCarrom.adjustPower(0.05);
+$('carrom-view-strike').onclick=shootCarrom;
+function playCricketTurn(){
+  if(!active||!ready)return;
+  musicShow.unlock();
+  camera.getWorldDirection(direction);
+  const currentHeading=Math.atan2(-direction.x,-direction.z);
+  const role=cricketMatch.role;
+  if(cricketMatch.triggerAction(currentHeading,musicShow.enabled?musicShow.context:null)){
+    bodyAction=role==='bowler'?'Wave':'DanceDisco';
+    actionUntil=performance.now()+650;
+  }
+}
+$('cricket-action').onclick=playCricketTurn;
+function sendCarromEvent(event){network.send('carrom',{event});}
+function openCarrom(mode){
+  if(!active||!network.room||!campusCarrom.nearby)return;
+  campusCarrom.open(mode,network.id,sendCarromEvent);
+}
+function joinCarrom(){
+  if(!active||!network.room||!campusCarrom.nearby)return;
+  campusCarrom.join(network.id,sendCarromEvent);
+}
+function shootCarrom(){
+  if(!active||!campusCarrom.nearby)return;
+  campusCarrom.shoot(network.id,sendCarromEvent);
+}
+function closeCarrom(){
+  if(campusCarrom.state?.host!==network.id)return;
+  sendCarromEvent({k:'close'});
+  campusCarrom.state=null;
+  campusCarrom.resetTokenMeshes();
+}
+function leaveCarromGame(){
+  if(!campusCarrom.leaveGame(network.id,sendCarromEvent))return;
+}
+function setCarromText(id,value){
+  const element=$(id);
+  if(element.textContent!==value)element.textContent=value;
+}
+function updateCarromControls(){
+  const state=campusCarrom.state;
+  const prompt=campusCarrom.getPromptState(network.room,network.id);
+  const panel=$('carrom-panel');
+  const boardView=!!active&&!!state?.started&&state.players.includes(network.id);
+  campusCarrom.setBoardView(scene,boardView);
+  document.body.classList.toggle('carrom-board-view',boardView);
+  panel.hidden=!active||!prompt.visible||boardView;
+  $('carrom-board-controls').hidden=!boardView;
+  $('carrom-leave-view').hidden=!boardView;
+  for(const id of ['carrom-view-aim-left','carrom-view-aim-right','carrom-view-power-down','carrom-view-power-up']) {
+    $(id).disabled=!prompt.turn||state?.moving;
+  }
+  $('carrom-view-strike').disabled=!prompt.turn||state?.moving;
+  if(panel.hidden)return;
+  setCarromText('carrom-detail',prompt.detail);
+  const open=prompt.mode==='open';
+  $('carrom-start').hidden=!open;
+  const join=prompt.mode==='join';
+  $('carrom-join').hidden=!join;
+  const playing=!!state?.started;
+  $('carrom-playing').hidden=!playing;
+  $('carrom-waiting').hidden=!state||playing;
+  $('carrom-close').hidden=!state||state.host!==network.id;
+  if(!state)return;
+  const scoreLabel=state.mode===4?'Teams':'Players';
+  setCarromText('carrom-score',`${scoreLabel} · ${state.scores.slice(0,2).join(' – ')}`);
+  setCarromText('carrom-turn',playing
+    ? `Turn ${state.players[state.turn]===network.id?'you':state.players[state.turn]} · ${state.players.length} players`
+    : `${state.players.length}/${state.mode} players`);
+  setCarromText('carrom-aim-value',`${Math.round(THREE.MathUtils.radToDeg(campusCarrom.angle))}°`);
+  setCarromText('carrom-power-value',`${Math.round(campusCarrom.power*100)}%`);
+  const canShoot=prompt.turn===true&&!state.moving;
+  $('carrom-strike').disabled=!canShoot;
+  for(const id of ['carrom-aim-left','carrom-aim-right','carrom-power-down','carrom-power-up'])$(id).disabled=!prompt.turn;
+}
 $('change-character').onclick=async()=>{try{sessionStorage.removeItem('campus-solo');}catch{}if(network.room)await party.leave();else{pause();$('panel').hidden=true;lobby.show();}};
-function groundAt(point){ray.set(new THREE.Vector3(point.x,point.y+1.2,point.z),down);ray.far=50;const hit=ray.intersectObjects(grounds,false)[0];return hit?hit.point.y:null;}
-function reset(){player.set(spawn.x,spawn.y,spawn.z);const floor=groundAt(player);if(floor!==null)player.y=Math.max(player.y,floor);jumpMotion.reset();runCameraMotion.reset();jumpRequested=false;yaw=0;pitch=0;recenter();}
+function groundHitAt(point){ray.set(new THREE.Vector3(point.x,point.y+1.2,point.z),down);ray.far=50;return ray.intersectObjects(grounds,false)[0]||null;}
+function groundAt(point){return groundHitAt(point)?.point.y??null;}
+function reset(){sitting=false;seatAnchor=null;theatreSeatAnchor=null;player.set(spawn.x,spawn.y,spawn.z);const floor=groundAt(player);if(floor!==null)player.y=Math.max(player.y,floor);jumpMotion.reset();runCameraMotion.reset();jumpRequested=false;yaw=0;pitch=0;recenter();}
 function recenter(){if(sensorSeen){const a=new THREE.Euler().setFromQuaternion(sensorQ,'YXZ');yawOffset=-a.y;}else{yaw=0;pitch=0;}}
 function orientation(event){if(event.alpha===null||event.beta===null||event.gamma===null)return;
   const angle=THREE.MathUtils.degToRad(screen.orientation?.angle??window.orientation??0);
@@ -157,7 +298,7 @@ async function enableMotion(){
 }
 $('motion').onclick=enableMotion;
 function start(){if(!ready)return;active=true;$('panel').hidden=true;$('help').setAttribute('aria-expanded','false');$('walking').textContent='Walking';$('start').textContent='Resume walking';}
-function pause(){active=false;bodyAction=null;$('social-panel').hidden=true;$('social-toggle').setAttribute('aria-expanded','false');keys.clear();jumpRequested=false;musicShow.silence();christmasDisplay.silence();$('walking').textContent='Paused';}
+function pause(){active=false;sitting=false;seatAnchor=null;theatreSeatAnchor=null;bodyAction=null;$('social-panel').hidden=true;$('social-toggle').setAttribute('aria-expanded','false');$('cricket-prompt').hidden=true;$('bench-action').hidden=true;$('auditorium-seat').hidden=true;keys.clear();jumpRequested=false;musicShow.silence();christmasDisplay.silence();campusTheatre.silence();$('walking').textContent='Paused';}
 function help(){if(lobby.visible||party.visible||!$('team-setup').hidden)return;const show=$('panel').hidden;$('panel').hidden=!show;$('help').setAttribute('aria-expanded',String(show));if(show)pause();}
 async function toggleCardboard(){
   if(!ready||lobby.visible||party.visible)return;
@@ -171,7 +312,7 @@ const showSound=$('show-sound');
 showSound.onclick=()=>{
   musicShow.enabled=!musicShow.enabled;
   showSound.setAttribute('aria-pressed',String(musicShow.enabled));
-  if(musicShow.enabled)musicShow.unlock();else musicShow.silence();
+  if(musicShow.enabled){musicShow.unlock();campusTheatre.unlockVideoAudio();}else{musicShow.silence();christmasDisplay.silence();djParty.silence();campusTheatre.silence();}
 };
 for(const id of ['play','team-ready','start','cardboard'])$(id).addEventListener('click',event=>{
   if(event.isTrusted)musicShow.unlock();
@@ -179,22 +320,34 @@ for(const id of ['play','team-ready','start','cardboard'])$(id).addEventListener
 window.addEventListener('keydown',event=>{
   if(lobby.visible||party.visible||!$('team-setup').hidden)return;
   if(event.target instanceof HTMLButtonElement && ['Enter','Space'].includes(event.code))return;
-  if(event.isTrusted&&!event.repeat&&active)musicShow.unlock();
-  if(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Home'].includes(event.code))event.preventDefault();
+  if(event.isTrusted&&!event.repeat&&active){musicShow.unlock();campusTheatre.unlockVideoAudio();}
+  const carromOpen=!$('carrom-panel').hidden||campusCarrom.isBoardView;
+  if(['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Home','KeyV','KeyT',
+    ...(carromOpen?['KeyJ','KeyL','KeyI','KeyK']:[])].includes(event.code))event.preventDefault();
   if(event.target.matches('input,textarea,select')||event.ctrlKey||event.metaKey||event.altKey)return;
   if(!event.repeat){
     if(event.code==='KeyN')$('night-mode').click();
     if(event.code==='KeyE'){event.preventDefault();toggleSocial();}
     const number=Number(event.code.replace('Digit',''));if(number>=1&&number<=6){event.preventDefault();if(event.shiftKey)chooseEmote(emotes[number-1]);else chooseAction(bodyActions[number-1]);}
-    if(event.code==='Space'&&active)jumpRequested=true;if(event.code==='KeyF'){third=!third;$('view').textContent=third?'Third person':'First person';}
+    if(event.code==='KeyB'&&active){event.preventDefault();playCricketTurn();}
+    if(event.code==='KeyV'&&active)toggleBenchSeat();
+    if(event.code==='KeyT'&&active)toggleTheatreSeat();
+    if(carromOpen&&event.code==='KeyJ')campusCarrom.adjustAim(-0.08);
+    if(carromOpen&&event.code==='KeyL')campusCarrom.adjustAim(0.08);
+    if(carromOpen&&event.code==='KeyI')campusCarrom.adjustPower(0.05);
+    if(carromOpen&&event.code==='KeyK')campusCarrom.adjustPower(-0.05);
+    if(event.code==='Space'&&active&&!sitting){if(carromOpen)shootCarrom();else jumpRequested=true;}if(event.code==='KeyF'){third=!third;$('view').textContent=third?'Third person':'First person';}
     if(event.code==='KeyC')toggleCardboard();if(event.code==='KeyR')recenter();if(event.code==='Home')reset();if(event.code==='KeyH')help();
-    if(event.code==='Escape'){pause();if(cardboard){cardboard=false;document.body.classList.remove('stereo');$('exit').hidden=true;$('divider').hidden=true;resize();}$('panel').hidden=false;$('help').setAttribute('aria-expanded','true');}}
+    if(event.code==='Escape'){
+      if(campusCarrom.isBoardView)leaveCarromGame();
+      else{pause();if(cardboard){cardboard=false;document.body.classList.remove('stereo');$('exit').hidden=true;$('divider').hidden=true;resize();}$('panel').hidden=false;$('help').setAttribute('aria-expanded','true');}
+    }}
   keys.add(event.code);
 });
 window.addEventListener('keyup',event=>keys.delete(event.code));
 window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 let pointer=null;
-canvas.addEventListener('pointerdown',event=>{if(active&&event.isTrusted)musicShow.unlock();if(active&&!sensorSeen){pointer={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);}});
+canvas.addEventListener('pointerdown',event=>{if(active&&event.isTrusted){musicShow.unlock();campusTheatre.unlockVideoAudio();}if(active&&!sensorSeen){pointer={x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);}});
 canvas.addEventListener('pointermove',event=>{if(pointer){yaw-=(event.clientX-pointer.x)*.004;pitch=clampPitch(pitch-(event.clientY-pointer.y)*.004);pointer={x:event.clientX,y:event.clientY};}});
 canvas.addEventListener('pointerup',()=>pointer=null);canvas.addEventListener('pointercancel',()=>pointer=null);
 function resize(){const width=innerWidth,height=innerHeight;renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();$('rotate').hidden=!(cardboard&&height>width);lobby.resize(width,height);}
@@ -203,19 +356,19 @@ function frame(time){
   requestAnimationFrame(frame);const dt=Math.min((time-last)/1000,.05);last=time;
   if(party.visible){party.render(renderer,dt);return;}
   if(lobby.visible){lobby.render(renderer,dt);return;}
-  if(active){yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0))*dt*1.5;pitch=clampPitch(pitch+((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0))*dt*1.2);}
+  if(active&&!campusCarrom.isBoardView){yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0))*dt*1.5;pitch=clampPitch(pitch+((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0))*dt*1.2);}
   if(sensorSeen){camera.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),yawOffset+yaw).multiply(sensorQ).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),pitch));}
   else camera.quaternion.setFromEuler(euler.set(pitch,yaw,0,'YXZ'));
   camera.getWorldDirection(direction);const heading=Math.atan2(-direction.x,-direction.z);
   let moving=false;
   const sprinting=keys.has('ShiftLeft')||keys.has('ShiftRight');
-  if(active&&ready){const step=movement(Number(keys.has('KeyW'))-Number(keys.has('KeyS')),Number(keys.has('KeyD'))-Number(keys.has('KeyA')),heading,sprinting?4.2:2.3,dt);
+  if(active&&ready&&!sitting&&!campusCarrom.isBoardView){const step=movement(Number(keys.has('KeyW'))-Number(keys.has('KeyS')),Number(keys.has('KeyD'))-Number(keys.has('KeyA')),heading,sprinting?4.2:2.3,dt);
     const next=player.clone().add(new THREE.Vector3(step.x,0,step.z));const distance=Math.hypot(step.x,step.z);
     if(distance>0){ray.set(player.clone().add(new THREE.Vector3(0,.85,0)),new THREE.Vector3(step.x,0,step.z).normalize());ray.far=distance+.3;
       const blocked=ray.intersectObjects(meshes,false).length>0;const floor=groundAt(next);
       if(!blocked&&floor!==null&&(jumpMotion.grounded?Math.abs(floor-player.y)<.5:floor<player.y+.45)&&bounds.containsPoint(new THREE.Vector3(next.x,0,next.z))){player.copy(next);if(jumpMotion.grounded)player.y=floor;moving=true;avatar.rotation.y=heading+Math.PI;}}
   }
-  if(active&&ready){
+  if(active&&ready&&!sitting&&!campusCarrom.isBoardView){
     const floor=groundAt(player);let ceiling=Infinity;
     if(jumpMotion.velocity>0||jumpRequested){
       ray.set(player.clone().add(new THREE.Vector3(0,1.75,0)),new THREE.Vector3(0,1,0));ray.far=.6;
@@ -225,18 +378,73 @@ function frame(time){
     if(player.y< -8)reset();
   }
   if(moving||['KeyW','KeyA','KeyS','KeyD','Space'].some(key=>keys.has(key))||!jumpMotion.grounded||time>=actionUntil)bodyAction=null;
-  const animation=!jumpMotion.grounded?'Jump':moving?(sprinting?'Run':'Walk'):(bodyAction||'Idle');
+  if(sitting&&seatAnchor)player.copy(seatAnchor.position);
+  const animation=sitting?'Sit':!jumpMotion.grounded?'Jump':moving?(sprinting?'Run':'Walk'):(bodyAction||'Idle');
   playerCharacter?.setAnimation(animation);
   playerCharacter?.mixer.update(dt);
-  avatar.position.copy(player);avatar.visible=third;
+  avatar.position.copy(player);if(sitting&&seatAnchor)avatar.rotation.y=seatAnchor.yaw+Math.PI;avatar.visible=third;
+  campusCarrom.update(player,ready?dt:0,network.id,sendCarromEvent);
+  campusCarrom.syncTokenMeshes();
+  updateCarromControls();
+  if(campusCarrom.isBoardView){
+    const aspect=cardboard?innerWidth/(2*innerHeight):innerWidth/innerHeight;
+    campusCarrom.updateBoardCamera(campusCarrom.viewCamera,aspect);
+    renderer.setScissorTest(false);
+    if(cardboard){
+      campusCarrom.updateBoardStereoCameras(stereo.eyeSep);
+      const w=innerWidth,h=innerHeight;
+      renderer.setScissorTest(true);
+      renderer.setScissor(0,0,w/2,h);renderer.setViewport(0,0,w/2,h);
+      renderer.render(scene,campusCarrom.viewCameraLeft);
+      renderer.setScissor(w/2,0,w/2,h);renderer.setViewport(w/2,0,w/2,h);
+      renderer.render(scene,campusCarrom.viewCameraRight);
+      renderer.setScissorTest(false);
+    }else{
+      renderer.setViewport(0,0,innerWidth,innerHeight);
+      renderer.render(scene,campusCarrom.viewCamera);
+    }
+    return;
+  }
   remotePlayers.update(dt);
   headEmotes.update(time,reducedMotion.matches);
   for(const root of headEmotes.items.keys())if(!root.parent)headEmotes.remove(root);
-  lighting.update(dt,player);
+  djParty.update(time,dt,player,active,musicShow.context,musicShow.enabled,reducedMotion.matches);
   campusDetails.update(player,dt,cardboard);
-  musicShow.update(time,player,active,dt);
-  christmasDisplay.update(time,dt,player,active,musicShow.context,reducedMotion.matches);
-  updateSnowfall(player,dt,reducedMotion.matches);
+  campusTheatre.update(time,player,active,reducedMotion.matches,musicShow.enabled);
+  cricketMatch.setMultiplayer(network.room,network.id,sendCricketEvent);
+  cricketMatch.update(time,dt,player,active,heading,musicShow.context,musicShow.enabled&&!djParty.isInside&&!campusTheatre.isInside,reducedMotion.matches);
+  const nearbyBench=sitting&&!theatreSeatAnchor?seatAnchor:!sitting?findAvailableBench(benchSeats,player,network.room?.players,network.id):null;
+  $('bench-action').hidden=!active||!nearbyBench;
+  $('bench-action').textContent=sitting?'Stand up · V':'Sit on bench · V';
+  const theatreSeat=$('auditorium-seat');
+  const nearbyTheatreSeat=sitting&&theatreSeatAnchor?theatreSeatAnchor:!sitting?campusTheatre.findAvailableSeat(player,network.room?.players,network.id):null;
+  theatreSeat.hidden=!active||!nearbyTheatreSeat;
+  theatreSeat.textContent=sitting&&theatreSeatAnchor?'Stand up · T':'Sit in auditorium · T';
+  const cricketUi=cricketMatch.getPromptState();
+  const promptEl=$('cricket-prompt');
+  const groundHit=groundHitAt(player);
+  const onRoad=/asphalt/i.test(groundHit?.object.name||'');
+  const scorecardVisible=shouldShowScorecard(cricketMatch,player,{active,onRoad,indoors:djParty.isInside||campusTheatre.isInside});
+  if(scorecardVisible){
+    promptEl.hidden=false;
+    promptEl.dataset.role=cricketUi.role||'score';
+    promptEl.dataset.scorecardOnly=String(!cricketUi.visible);
+    $('cricket-key').textContent=cricketUi.key||'B';
+    $('cricket-label').textContent=cricketUi.actionLabel||'Cricket action';
+    $('cricket-action').hidden=!cricketUi.visible;
+    $('cricket-action').disabled=!cricketUi.ready;
+    const scorecard=cricketMatch.getScorecardState();
+    $('cricket-runs').textContent=scorecard.runs;
+    $('cricket-wickets').textContent=scorecard.wickets;
+    $('cricket-overs').textContent=scorecard.overs;
+    $('cricket-detail').textContent=cricketUi.detail||scorecard.detail;
+  }else if(!promptEl.hidden){
+    promptEl.hidden=true;
+  }
+  lighting.update(dt,player,djParty.isInside?1:0);
+  musicShow.update(time,player,active&&!djParty.isInside&&!campusTheatre.isInside,dt);
+  christmasDisplay.update(time,dt,player,active&&!djParty.isInside&&!campusTheatre.isInside,musicShow.context,reducedMotion.matches);
+  updateSnowfall(player,dt,reducedMotion.matches||djParty.isInside||campusTheatre.isInside||campusCarrom.inside);
   if(network.room?.phase==='playing'&&time-sentAt>66){sentAt=time;network.send('pose',{pose:{x:player.x,y:player.y,z:player.z,yaw:avatar.rotation.y,animation}});}
   if(active&&ready&&!network.room&&time-savedAt>500){savedAt=time;try{sessionStorage.setItem('campus-solo',JSON.stringify({character:characterIndex,point:{x:player.x,y:player.y,z:player.z},yaw}));}catch{}}
   const target=player.clone().add(new THREE.Vector3(0,1.65,0));

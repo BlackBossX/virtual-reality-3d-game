@@ -50,3 +50,17 @@ The old block performers/audience have been removed. `stage-crowd.js` uses the s
 The asset is loaded once when the player comes within 52 m. Crowd animation stops outside that range and while paused; it updates at 24 Hz near the stage and 12 Hz farther away. The six original material primitives are merged into a single vertex-coloured skinned mesh per guest. Each guest has its own skeleton and colour buffer while sharing the template's remaining geometry attributes. The ten guests add 18,520 character triangles and ten draw submissions when visible, rather than sixty material submissions. This supersedes the old block-figure portion of the earlier rehearsal measurement; it remains additional character cost, not evidence of real-phone FPS.
 
 Verification now covers all ten playable rigs plus the Man rig for all six actions, small but nonzero foot lifts, bounded leg angles, foot/shin continuity, forward-facing arms and returning to walking. The crowd test checks a single skinned mesh per guest, three dance styles, varied shirts, repeatable profiles and unchanged skin/source colour buffers. No extra dependencies were added.
+
+## Dharmaloka Hall indoor DJ party
+
+`web/dj-party.js` opens a walkable double club entrance in Bay 7 on the southeast (road- and pavilion-facing) facade of Dharmaloka Hall (`x = -11.774`, `z = 57.407`, clearing veranda posts and the green `DHARMALOKA HALL` wall plaque). The source `kelaniya_science_mobile.glb` remains unmodified; only Bay 7's ground-floor wall quad, window mullions and doorway curb strip are excised at runtime and replaced by batched architectural jambs, open doors, a neon portal and a continuous road-to-interior floor walkway.
+
+Entering through the doorway transitions the interior to a dark nightclub atmosphere (`FestiveLighting` damps hemisphere/sunlight down and darkens background/fog while inside, hides indoor snowfall, ducks outdoor stage/Christmas audio and restores outdoor lighting upon exit). Inside the enclosed dark hall:
+
+- `characters/m3_demo_day_stage.glb` loads on demand within 68 m and is scaled (`0.24`) to fit under the 6 m hall ceiling with walkable front steps and deck colliders.
+- Its `Object_4` (`banner`) backdrop screen is replaced with a live 512×256 `CanvasTexture` (`flipY = false`) rendering beat-synced branching neon lightning bolts, cyber diamond rings and spectrum equalizer bars at ~18 Hz, disposing the unused embedded screen textures.
+- Three unshadowed pulsing club `PointLight`s (active only inside/near the doorway), four additive sweeping laser cones and a 256×256 animated LED dance-floor grid illuminate the dark hall without shadow maps or post-processing.
+- Twelve humans (`loadStageMan()` single-mesh vertex-coloured clones: one DJ behind the riser turntable console, two stage hype dancers and nine floor dancers) animate at 24 Hz indoors and hide outside view range.
+- `createDjMixBuffer` synthesizes a three-section 128 BPM stereo WebAudio EDM/electro DJ set (zero additional download bytes), attenuated and low-pass filtered outside the open doorway and full-spectrum indoors, respecting the existing `Stage music` mute control and pause lifecycle.
+
+Phone sustained FPS, thermals and physical Cardboard stereo frame times with the indoor stage and twelve dancers remain untested on physical mobile hardware.

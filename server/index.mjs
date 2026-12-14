@@ -14,7 +14,7 @@ export function createGameServer({root=path.resolve('dist'),allowedOrigins=[],ic
   }
   const send=(id,data)=>{const socket=clients.get(id);if(socket?.readyState===1&&socket.bufferedAmount<256000)socket.send(JSON.stringify(data));};
   const rooms=new RoomService({send});
-  const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.glb':'model/gltf-binary','.mp3':'audio/mpeg','.ttf':'font/ttf','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
+  const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.glb':'model/gltf-binary','.mp3':'audio/mpeg','.mp4':'video/mp4','.ttf':'font/ttf','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
   const server=http.createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     const url=new URL(req.url,'http://localhost');
@@ -27,8 +27,34 @@ export function createGameServer({root=path.resolve('dist'),allowedOrigins=[],ic
       const filename=path.resolve(root,'.'+relative);
       if(!filename.startsWith(root+path.sep))throw new Error('Path');
       const info=await stat(filename);if(!info.isFile())throw new Error('File');
-      res.writeHead(200,{'Content-Type':mime[path.extname(filename)]||'application/octet-stream','Content-Length':info.size,'Cache-Control':path.extname(filename)==='.glb'?'public, max-age=3600':'no-cache'});
-      if(req.method==='HEAD')res.end();else createReadStream(filename).on('error',()=>res.destroy()).pipe(res);
+      const rangeHeader=req.headers.range;
+      const rangeMatch=typeof rangeHeader==='string'?/^bytes=(\d*)-(\d*)$/.exec(rangeHeader):null;
+      let start=0,end=info.size-1,statusCode=200;
+      if(rangeMatch){
+        if(rangeMatch[1]===''&&rangeMatch[2]===''){res.writeHead(416,{'Content-Range':`bytes */${info.size}`});res.end();return;}
+        if(rangeMatch[1]===''){
+          const suffix=Number(rangeMatch[2]);
+          if(!Number.isSafeInteger(suffix)||suffix<=0){res.writeHead(416,{'Content-Range':`bytes */${info.size}`});res.end();return;}
+          start=Math.max(info.size-suffix,0);
+        }else{
+          start=Number(rangeMatch[1]);
+          end=rangeMatch[2]===''?info.size-1:Number(rangeMatch[2]);
+        }
+        if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>=info.size||end<start){
+          res.writeHead(416,{'Content-Range':`bytes */${info.size}`});res.end();return;
+        }
+        end=Math.min(end,info.size-1);
+        statusCode=206;
+      }
+      const headers={
+        'Content-Type':mime[path.extname(filename).toLowerCase()]||'application/octet-stream',
+        'Content-Length':end-start+1,
+        'Accept-Ranges':'bytes',
+        'Cache-Control':path.extname(filename)==='.glb'?'public, max-age=3600':'no-cache',
+      };
+      if(statusCode===206)headers['Content-Range']=`bytes ${start}-${end}/${info.size}`;
+      res.writeHead(statusCode,headers);
+      if(req.method==='HEAD')res.end();else createReadStream(filename,{start,end}).on('error',()=>res.destroy()).pipe(res);
     }catch{res.writeHead(404);res.end('Not found');}
   });
   const wss=new WebSocketServer({noServer:true,maxPayload:16384,perMessageDeflate:false});

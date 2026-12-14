@@ -31,6 +31,28 @@
 @media(max-height:650px) and (min-width:651px){.lobby-social{top:12px}.team-preview{height:130px}#party{padding:18px;gap:12px}.team-invite{padding:8px 20px}.party-top h1{font-size:28px}.party-controls .game-button{min-height:42px;font-size:18px}.team-player h2{font-size:16px}.team-player p{padding:4px 8px}}
 @media(max-width:650px){.lobby-social p{display:block;position:fixed;left:16px;right:16px;bottom:2px;max-height:42px;overflow:auto;font-size:11px;text-align:center}.menu-actions{bottom:52px}}
 
+#carrom-panel{position:fixed;z-index:7;left:50%;bottom:74px;transform:translateX(-50%);width:min(540px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;padding:12px;background:#16352ff2;border:2px solid #e6c77e;border-radius:10px;box-shadow:0 10px 28px #061c1775}
+.carrom-heading{display:flex;flex-direction:column;gap:3px}.carrom-heading strong{font-size:13px;color:#ffe4ac}.carrom-heading span,#carrom-turn{font-size:12px;color:#e0eadc}
+#carrom-start{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.carrom-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#carrom-panel button{min-height:40px;padding:6px 8px;font-size:12px;touch-action:manipulation}
+#carrom-join,#carrom-strike{background:#efb765;border-color:#ffe4ac;color:#1e3330;font-weight:700}
+#carrom-playing{display:flex;flex-direction:column;gap:7px}
+#carrom-playing>strong{font-size:13px;color:#f8efd4}
+.carrom-controls{align-items:center;text-align:center}
+.carrom-controls span{font-size:12px;font-variant-numeric:tabular-nums}
+#carrom-strike{grid-column:span 3}
+.stereo #carrom-panel{bottom:12px;width:min(540px,calc(100% - 16px));padding:8px}
+@media(max-width:650px){#carrom-panel{bottom:70px;padding:9px;gap:6px}#carrom-panel button{min-height:42px;padding:5px 4px;font-size:11px}.carrom-heading strong{font-size:12px}.carrom-heading span,#carrom-turn{font-size:11px}.stereo #carrom-panel{bottom:8px}}
+
+body.carrom-board-view header,body.carrom-board-view footer,body.carrom-board-view #panel,body.carrom-board-view #social-controls,body.carrom-board-view #game-team,body.carrom-board-view #enable-sound,body.carrom-board-view #jump,body.carrom-board-view #bench-action,body.carrom-board-view #auditorium-seat,body.carrom-board-view #cricket-prompt,body.carrom-board-view #carrom-panel{display:none!important}
+#carrom-leave-view{position:fixed;z-index:12;left:16px;top:50%;transform:translateY(-50%);min-height:44px;background:#16352f;color:#f8efd4;border:2px solid #e6c77e;border-radius:8px;padding:9px 13px;touch-action:manipulation}
+#carrom-board-controls{position:fixed;z-index:12;right:16px;bottom:16px;display:grid;grid-template-columns:repeat(2,minmax(82px,auto));gap:6px}
+#carrom-board-controls button{min-height:42px;padding:7px 10px;background:#16352fd9;border-color:#e6c77e;color:#f8efd4;font-size:12px;touch-action:manipulation}
+#carrom-board-controls #carrom-view-strike{grid-column:span 2;background:#efb765;border-color:#ffe4ac;color:#1e3330;font-weight:700}
+#carrom-board-controls button:disabled{opacity:.55}
+@media(max-width:650px){#carrom-leave-view{left:8px;padding:7px 9px;font-size:12px;min-height:42px}#carrom-board-controls{right:8px;bottom:8px;grid-template-columns:repeat(2,minmax(74px,auto));gap:4px}#carrom-board-controls button{padding:5px 6px;min-height:40px;font-size:11px}}
+
 /* The roster can grow while four readable choices remain visible at once. */
 #character-choices{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 36px)/4);overflow-x:auto;min-width:0;scroll-snap-type:x mandatory;padding:4px;scroll-padding:4px}
 .character-choice{scroll-snap-align:start;min-width:0;white-space:normal}
@@ -47,5 +69,26 @@
 .character-caption .preview-hint{font-size:13px;color:#f8efd4;margin-top:8px}
 #jump{position:fixed;right:30px;top:90px;touch-action:manipulation}.in-lobby #jump,.in-party #jump,.stereo #jump{display:none}
 @media(max-width:650px){#jump{right:20px;top:80px}}
+#bench-action{position:fixed;left:30px;top:90px;min-height:44px;background:#16352f;color:#f8efd4;border:2px solid #d7ef97;border-radius:8px;z-index:5;touch-action:manipulation}
+@media(max-width:650px){#bench-action{left:20px;top:80px;padding:8px 12px;font-size:13px}}
+#auditorium-seat{position:fixed;left:50%;bottom:82px;transform:translateX(-50%);min-height:44px;background:#16352f;color:#f8efd4;border:2px solid #d7ef97;border-radius:8px;z-index:6;touch-action:manipulation;white-space:nowrap}
+.stereo #auditorium-seat{bottom:18px}
+@media(max-width:650px){#auditorium-seat{bottom:76px;padding:8px 12px;font-size:13px}}
 
 #social-controls{position:fixed;right:30px;top:144px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:330px}#social-panel{background:var(--panel);padding:18px;border-radius:8px;width:100%;max-height:calc(100dvh - 310px);overflow:auto;box-shadow:0 12px 30px #071d2580}#social-panel h2{font-size:16px;font-weight:600;margin:0 0 10px}#social-panel h2:not(:first-child){margin-top:20px}#body-actions,#head-emotes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#head-emotes button{font-size:24px}#stop-action{margin-top:8px;width:100%}#social-panel p{font-size:12px;margin:10px 0 0}.in-lobby #social-controls,.in-party #social-controls,.stereo #social-controls{display:none}button[aria-pressed=true]{border-color:var(--accent)}@media(max-width:650px){#social-controls{right:20px;top:134px;max-width:290px}#social-controls>button{font-size:12px;padding:8px}#social-panel{max-height:calc(100dvh - 255px)}}@media(max-height:550px){#social-controls{top:82px;right:180px;max-width:300px}#social-panel{max-height:calc(100dvh - 160px)}}
+
+#cricket-prompt{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:#16352ff2;border:2px solid var(--accent);border-radius:10px;padding:10px 14px;box-shadow:0 10px 28px #061c1775;z-index:5;max-width:min(520px,calc(100% - 28px))}#cricket-prompt[data-role=bowler]{border-color:#63e6ff}#cricket-prompt[data-role=batter]{border-color:#ffcf5c}.cricket-meta{display:flex;flex-direction:column;gap:2px;min-width:0}.cricket-meta strong{font-size:14px;color:#f8efd4;white-space:nowrap}.cricket-meta span{font-size:12px;color:#cfe2d4;line-height:1.3}#cricket-action{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 14px;background:#efb765;border:2px solid #ffe4ac;border-bottom:4px solid #b56f36;border-radius:8px;color:#1e3330;font-weight:700;white-space:nowrap;touch-action:manipulation}#cricket-action:hover{background:#ffd089}#cricket-action:disabled{opacity:.72;cursor:default}.cricket-letter{display:grid;place-items:center;width:30px;height:30px;border-radius:6px;background:#16352f;color:var(--accent);font-family:CampusDisplay,Georgia,serif;font-size:17px;font-weight:900;border:1px solid var(--accent)}.in-lobby #cricket-prompt,.in-party #cricket-prompt,.stereo #cricket-prompt{display:none!important}@media(max-width:650px){#cricket-prompt{bottom:66px;padding:8px 10px;gap:10px;width:calc(100% - 28px);justify-content:space-between}.cricket-meta strong{font-size:12px}.cricket-meta span{font-size:11px}#cricket-action{padding:6px 10px;font-size:13px;min-height:44px}.cricket-letter{width:26px;height:26px;font-size:15px}}
+.cricket-meta .cricket-scorecard{display:grid;grid-template-columns:repeat(3,minmax(52px,1fr));gap:8px;margin:6px 0}
+.cricket-scorecard>div{display:flex;flex-direction:column;gap:1px;border-left:2px solid #ffffff2e;padding-left:9px}
+.cricket-scorecard>div:first-child{border-left:0;padding-left:0}
+.cricket-meta .cricket-scorecard span{font-size:9px;font-weight:800;letter-spacing:.1em;color:#a8c7bb}
+.cricket-meta .cricket-scorecard strong{font-size:21px;line-height:1.1;color:#f8efd4}
+#cricket-action[hidden]{display:none}
+@media(max-width:650px){#cricket-prompt{max-width:calc(100% - 20px)}.cricket-meta{flex:1}.cricket-meta .cricket-scorecard{gap:4px}.cricket-scorecard>div{padding-left:6px}.cricket-meta .cricket-scorecard strong{font-size:18px}}
+#cricket-prompt{padding:8px 11px;gap:10px}
+.cricket-meta .cricket-scorecard{gap:5px;margin:3px 0}
+.cricket-meta .cricket-scorecard strong{font-size:17px}
+#cricket-prompt[data-scorecard-only=true]{width:min(300px,calc(100% - 20px));padding:6px 9px;gap:6px}
+#cricket-prompt[data-scorecard-only=true] .cricket-meta strong{font-size:11px}
+#cricket-prompt[data-scorecard-only=true] .cricket-meta #cricket-detail{font-size:10px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cricket-prompt[data-scorecard-only=true] .cricket-meta .cricket-scorecard strong{font-size:15px}

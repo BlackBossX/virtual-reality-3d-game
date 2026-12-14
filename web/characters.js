@@ -32,6 +32,10 @@ export function createCharacter(gltf){
   const bones={};
   const boneKey=name=>name.replace(/[^a-z0-9]/gi,'');
   model.traverse(node=>{if(node.isBone||/end$/i.test(node.name))bones[boneKey(node.name)]=node;});
+  model.updateWorldMatrix(true,true);
+  const hipReference=new THREE.Vector3();
+  bones.UpperLegL?.getWorldPosition(hipReference);
+  const baseHipHeight=hipReference.y;
   const restored=new Map(),restoredPositions=new Map();
   const worldRotation=new THREE.Quaternion(),parentRotation=new THREE.Quaternion();
   const modelRotation=new THREE.Quaternion(),delta=new THREE.Quaternion();
@@ -62,15 +66,15 @@ export function createCharacter(gltf){
     ankle:new THREE.Vector3(),hip:new THREE.Vector3(),knee:new THREE.Vector3(),
     footRotation:new THREE.Quaternion(),upperLength:0,lowerLength:0,
   })).filter(leg=>leg.upper&&leg.lower&&leg.end&&leg.foot);
-  const forward=new THREE.Vector3(),legAxis=new THREE.Vector3(),bend=new THREE.Vector3();
+  const forward=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),legAxis=new THREE.Vector3(),bend=new THREE.Vector3();
   const desiredKnee=new THREE.Vector3(),legDirection=new THREE.Vector3(),offset=new THREE.Vector3();
-  const rootRotation=new THREE.Quaternion(),rootScale=new THREE.Vector3();
+  const rootRotation=new THREE.Quaternion(),rootScale=new THREE.Vector3(),rootPosition=new THREE.Vector3();
   function animateLegs(t){
     // Quaternius uses independent foot control bones. Solve the two leg bones
     // toward that control, then place the foot at the same ankle with its
     // original orientation, so taps never pull the shoe away from the shin.
     model.updateWorldMatrix(true,true);
-    root.getWorldQuaternion(rootRotation);root.getWorldScale(rootScale);
+    root.getWorldQuaternion(rootRotation);root.getWorldScale(rootScale);root.getWorldPosition(rootPosition);
     model.getWorldQuaternion(modelRotation);
     forward.set(0,0,1).applyQuaternion(modelRotation);
     for(const leg of legData){
@@ -80,7 +84,8 @@ export function createCharacter(gltf){
       leg.end.getWorldPosition(origin);leg.lowerLength=leg.knee.distanceTo(origin);
     }
     const beat=.5+.5*Math.cos(t*2);
-    const drop={Wave:.015,Clap:.035,Cheer:.06,DanceGroove:.045,DanceDisco:.05,DanceSway:.03}[current];
+    const sitting=current==='Sit';
+    const drop=sitting?0:{Wave:.015,Clap:.035,Cheer:.06,DanceGroove:.045,DanceDisco:.05,DanceSway:.03}[current];
     model.position.y-=drop*(.45+.55*beat)*actionBlend;
     if(current.startsWith('Dance'))model.position.x+=Math.sin(t)*.018*actionBlend;
     model.updateWorldMatrix(true,true);
@@ -89,10 +94,24 @@ export function createCharacter(gltf){
       const lift=({Wave:.015,Clap:.018,Cheer:.025,DanceGroove:.05,DanceDisco:.075,DanceSway:.025}[current])*pulse;
       const sideways=current==='DanceSway'?(i===0?1:-1)*.045*pulse:0;
       const step=current==='DanceDisco'?.06*pulse:current==='DanceGroove'?.035*pulse:0;
-      offset.set(sideways,lift,step).multiplyScalar(actionBlend*rootScale.y).applyQuaternion(rootRotation);
-      leg.ankle.add(offset);leg.upper.getWorldPosition(leg.hip);
+      if(sitting){
+        const reach=leg.upperLength+leg.lowerLength-.00001;
+        const verticalDrop=Math.min(Math.max(0,leg.hip.y-rootPosition.y-.08),reach*.78);
+        const forwardReach=Math.min(.42,Math.sqrt(Math.max(0,reach*reach-verticalDrop*verticalDrop))*.62);
+        leg.ankle.copy(leg.hip)
+          .addScaledVector(forward,forwardReach*rootScale.y*actionBlend)
+          .addScaledVector(up,-verticalDrop*rootScale.y*actionBlend);
+      }else{
+        offset.set(sideways,lift,step)
+          .multiplyScalar(actionBlend*rootScale.y).applyQuaternion(rootRotation);
+        leg.ankle.add(offset);
+      }
+      leg.upper.getWorldPosition(leg.hip);
       legAxis.copy(leg.ankle).sub(leg.hip);
-      const distance=THREE.MathUtils.clamp(legAxis.length(),.001,leg.upperLength+leg.lowerLength-.00001);
+      const maxReach=leg.upperLength+leg.lowerLength-.00001;
+      const reach=legAxis.length();
+      if(reach>maxReach)leg.ankle.copy(leg.hip).addScaledVector(legAxis,maxReach/reach);
+      const distance=THREE.MathUtils.clamp(reach,.001,maxReach);
       legAxis.normalize();
       const along=(leg.upperLength**2-leg.lowerLength**2+distance**2)/(2*distance);
       const height=Math.sqrt(Math.max(0,leg.upperLength**2-along**2));
@@ -119,10 +138,16 @@ export function createCharacter(gltf){
     restoredPositions.clear();
     mixer.update(dt);elapsed+=dt;
     model.position.y=baseY;model.position.x=baseX;model.rotation.z=0;model.rotation.x=0;
-    if(bodyActions.includes(current)){
+    if(bodyActions.includes(current)||current==='Sit'){
       actionBlend=Math.min(1,actionBlend+dt/.2);
       const t=elapsed*4,s=Math.sin(t),c=Math.cos(t);
-      if(current==='Wave'){
+      if(current==='Sit'){
+        model.position.y=baseY+(.78-baseHipHeight)*actionBlend;
+        arms('L',[.62,-.25,.25],[.38,-.55,.65]);
+        arms('R',[-.62,-.25,.25],[-.38,-.55,.65]);
+        animateLegs(t);
+        return;
+      }else if(current==='Wave'){
         arms('R',[-.65,.55,.12],[.18+s*.3,1,.12]);
       }else if(current==='Clap'){
         for(const [side,sign] of [['L',1],['R',-1]])
@@ -156,7 +181,7 @@ export function createCharacter(gltf){
     const next=actionFor(name),previous=actionFor(current);
     if(next!==previous){next?.reset().fadeIn(.18).play();previous?.fadeOut(.18);}
     if(next)next.paused=bodyActions.includes(name);
-    if(bodyActions.includes(name)){elapsed=0;actionBlend=0;}
+    if(bodyActions.includes(name)||name==='Sit'){elapsed=0;actionBlend=0;}
     current=name;
   },dispose(){mixer.stopAllAction();mixer.uncacheRoot(model);}};
 }

@@ -53,6 +53,32 @@ test('social poses face forward, move the legs safely and keep feet connected on
       assert.ok(neutralArm.angleTo(bone('UpperArmR').quaternion)>.1,`${character.name} ${action}: arm did not move`);
       if(action==='Cheer'||action==='Wave'){const hand=bone('WristR')||bone('Middle1R')||bone('PalmR');assert.ok(hand.getWorldPosition(new THREE.Vector3()).y>bone('UpperArmR').getWorldPosition(new THREE.Vector3()).y+.1,`${character.name} ${action}: hand must rise above shoulder`);}
     }
+    rig.setAnimation('Idle');rig.mixer.update(.3);
+    const standingLeg=bone('UpperLegL').quaternion.clone();
+    rig.setAnimation('Sit');for(let frame=0;frame<30;frame++)rig.mixer.update(1/30);
+    rig.root.updateMatrixWorld(true);
+    assert.ok(standingLeg.angleTo(bone('UpperLegL').quaternion)>.1,`${character.name}: sitting pose bends the legs`);
+    const modelForward=new THREE.Vector3(0,0,1).applyQuaternion(rig.root.children[0].getWorldQuaternion(new THREE.Quaternion()));
+    const rootPosition=rig.root.getWorldPosition(new THREE.Vector3());
+    for(const side of ['L','R']){
+      const hip=bone('UpperLeg'+side).getWorldPosition(new THREE.Vector3());
+      const knee=bone('LowerLeg'+side).getWorldPosition(new THREE.Vector3());
+      const foot=bone('Foot'+side).getWorldPosition(new THREE.Vector3());
+      const ankle=bone('LowerLeg'+side+'_end').getWorldPosition(new THREE.Vector3());
+      assert.ok(foot.distanceTo(ankle)<.025,`${character.name}: seated foot remains connected to shin (${foot.distanceTo(ankle)})`);
+      assert.ok(knee.clone().sub(hip).dot(modelForward)>.08,`${character.name}: seated knees point forward`);
+      assert.ok(foot.y<hip.y-.25,`${character.name}: seated lower legs drop below the hips`);
+      assert.ok(foot.y>=rootPosition.y-.08,`${character.name}: seated foot does not clip below the ground`);
+    }
+    for(const yaw of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+      rig.root.rotation.y=yaw;rig.mixer.update(1/30);rig.root.updateMatrixWorld(true);
+      const forward=new THREE.Vector3(0,0,1).applyQuaternion(rig.root.children[0].getWorldQuaternion(new THREE.Quaternion()));
+      for(const side of ['L','R']){
+        const hip=bone('UpperLeg'+side).getWorldPosition(new THREE.Vector3());
+        const knee=bone('LowerLeg'+side).getWorldPosition(new THREE.Vector3());
+        assert.ok(knee.sub(hip).dot(forward)>.08,`${character.name}: seated pose faces the right way at yaw ${yaw}`);
+      }
+    }
     rig.setAnimation('Walk');for(let i=0;i<20;i++)rig.mixer.update(.02);
     const walk=bone('LowerLegL').quaternion.clone();rig.mixer.update(.2);
     assert.ok(walk.angleTo(bone('LowerLegL').quaternion)>.01,`${character.name}: walk did not resume`);
