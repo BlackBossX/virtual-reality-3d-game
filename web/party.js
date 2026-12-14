@@ -65,8 +65,8 @@ export class PartyUI {
     const previous=this.current?.phase;this.current=room;
     if(this.recovering){this.recovering=false;this.busy=false;$('create-team').disabled=false;$('join-team').disabled=false;this.closeSetup();}
     try{this.voice.sync(room.players);}catch{this.message('This browser does not support voice chat. You can still play.');}
-    $('team-room-code').textContent=room.code;$('team-count').textContent=`${room.players.length} / 4 players`;
-    $('game-team-code').textContent=`Team ${room.code} · ${room.players.length}/4`;$('game-team').hidden=false;
+    $('team-room-code').textContent=room.code;$('team-count').textContent=`${room.players.length} / 8 players`;
+    $('game-team-code').textContent=`Team ${room.code} · ${room.players.length}/8`;$('game-team').hidden=false;
     if(room.phase!=='playing'){
       this.visible=true;document.body.classList.add('in-party');$('party').hidden=false;
       if(previous==='playing')this.onLeave();
@@ -101,7 +101,7 @@ export class PartyUI {
     const alive=new Set(room.players.map(player=>player.id));
     for(const [id,slot] of this.slots)if(!alive.has(id)){slot.rig?.dispose();this.slots.delete(id);}
     $('team-slots').replaceChildren();
-    for(let i=0;i<4;i++){
+    for(let i=0;i<8;i++){
       const player=room.players.find(p=>p.slot===i),card=document.createElement('article');card.className='team-player';
       const preview=document.createElement('div');preview.className='team-preview';preview.setAttribute('aria-hidden','true');card.append(preview);
       const name=document.createElement('h2');name.textContent=player?`${player.name}${player.id===this.network.id?' (you)':''}`:'Open spot';card.append(name);

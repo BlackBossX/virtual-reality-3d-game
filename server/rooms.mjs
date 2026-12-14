@@ -2,9 +2,12 @@ import {randomInt, randomUUID} from 'node:crypto';
 import {bodyActions,emotes} from '../web/social-catalog.mjs';
 import {characters} from '../web/character-catalog.mjs';
 
+export const MAX_ROOM_PLAYERS = 8;
 export const SPAWNS = [
   {x:25,y:.06,z:0}, {x:5,y:.06,z:70},
   {x:-70,y:.06,z:10}, {x:55,y:.06,z:105},
+  {x:38,y:.06,z:-2}, {x:2,y:.06,z:32},
+  {x:-18,y:.06,z:-25}, {x:24,y:.06,z:131},
 ];
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const safeName = value => String(value ?? '').replace(/[\p{C}<>]/gu,'').trim().slice(0,24) || 'Explorer';
@@ -56,7 +59,7 @@ export class RoomService {
           room=this.rooms.get(code);
           if(!room)throw new Error('Room not found. Check the six-character code.');
           if(room.phase!=='waiting')throw new Error('This team has already started. Ask them to create a new room.');
-          if(room.players.size>=4)throw new Error('This room is full. Four players maximum.');
+          if(room.players.size>=MAX_ROOM_PLAYERS)throw new Error('This room is full. Eight players maximum.');
         }
         const slot=SPAWNS.findIndex((_,slot)=>![...room.players.values()].some(p=>p.slot===slot));
         player={id:session.id,name:safeName(message.name),character:message.character,slot,connected:true,ready:false,loaded:false,mic:message.mic===true,
@@ -93,13 +96,23 @@ export class RoomService {
         const p=message.pose;
         if(!p||!['x','y','z','yaw'].every(k=>Number.isFinite(p[k])))return;
         if(p.x < -130||p.x>100||p.y < -6||p.y>35||p.z < -115||p.z>200)return;
-        player.pose={x:p.x,y:p.y,z:p.z,yaw:p.yaw%(Math.PI*2),animation:['Idle','Walk','Run','Jump','Sit',...bodyActions].includes(p.animation)?p.animation:'Idle'};
+        player.pose={x:p.x,y:p.y,z:p.z,yaw:p.yaw%(Math.PI*2),animation:['Idle','Walk','Run','Jump','Sit','Ride','Limp',...bodyActions].includes(p.animation)?p.animation:'Idle'};
         this.broadcast(room,{type:'pose',id:session.id,pose:player.pose},session.id);return;
       }
       if(message.type==='emote') {
         if(room.phase!=='playing'||!emotes.includes(message.emote))return;
         const now=Date.now();if(now-(player.lastEmoteAt||0)<500)return;
         player.lastEmoteAt=now;this.broadcast(room,{type:'emote',id:session.id,emote:message.emote},session.id);return;
+      }
+      if(message.type==='slap') {
+        if(room.phase!=='playing')return;
+        const target=room.players.get(message.to);
+        if(!target||target.id===session.id||target.connected===false)return;
+        const now=Date.now();if(now-(player.lastSlapAt||0)<1500)return;
+        const dx=(player.pose?.x??0)-(target.pose?.x??0),dy=(player.pose?.y??0)-(target.pose?.y??0),dz=(player.pose?.z??0)-(target.pose?.z??0);
+        if(Math.hypot(dx,dz)>3.2||Math.abs(dy)>2.2)return;
+        player.lastSlapAt=now;
+        this.broadcast(room,{type:'slap',from:session.id,fromName:player.name,to:target.id,toName:target.name,durationMs:5000});return;
       }
       if(message.type==='carrom') {
         if(room.phase!=='playing')return;
