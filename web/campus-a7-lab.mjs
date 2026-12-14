@@ -382,6 +382,13 @@ export class CampusA7Lab {
     return result;
   }
 
+  applySyncedState({fixed = false, blinkMs = 500} = {}) {
+    this.codeFixed = Boolean(fixed);
+    this.blinkMs = Math.max(80, Math.min(3000, Number(blinkMs) || 500));
+    this.blinkTimer = 0;
+    this.setLedState(this.codeFixed);
+  }
+
   setLedState(on) {
     this.ledOn = on;
     if (this.ledMaterial) {

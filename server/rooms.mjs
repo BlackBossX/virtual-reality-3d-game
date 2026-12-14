@@ -1,6 +1,16 @@
 import {randomInt, randomUUID} from 'node:crypto';
 import {bodyActions,emotes} from '../web/social-catalog.mjs';
 import {characters} from '../web/character-catalog.mjs';
+import {BICYCLE_SPAWN_SPOTS,DEFAULT_BIKE_COUNT} from '../web/campus-bicycles.mjs';
+
+function createInitialWorld() {
+  const bikes = {};
+  for (let i = 0; i < DEFAULT_BIKE_COUNT; i++) {
+    const spot = BICYCLE_SPAWN_SPOTS[i];
+    bikes[i] = {id: i, x: spot.x, y: -0.02, z: spot.z, yaw: spot.yaw, riderId: null, wheelie: 0, steer: 0};
+  }
+  return {bikes, esp32: {fixed: false, blinkMs: 500, by: null}, night: false};
+}
 
 export const MAX_ROOM_PLAYERS = 8;
 export const SPAWNS = [
@@ -22,6 +32,7 @@ export class RoomService {
   }
   snapshot(room) {
     return {code:room.code,phase:room.phase,hostId:room.hostId,error:room.error,
+      world:room.world,
       players:[...room.players.values()].map(p=>({...p,spawn:SPAWNS[p.slot]}))};
   }
   broadcast(room,message,except) {
@@ -52,7 +63,7 @@ export class RoomService {
         if(message.type==='create') {
           if(this.rooms.size>=this.maxRooms)throw new Error('The server is full. Try again later.');
           let code;do {code=Array.from({length:6},()=>ALPHABET[randomInt(ALPHABET.length)]).join('');}while(this.rooms.has(code));
-          room={code,hostId:session.id,phase:'waiting',players:new Map(),timer:null,error:null,carrom:null};
+          room={code,hostId:session.id,phase:'waiting',players:new Map(),timer:null,error:null,carrom:null,world:createInitialWorld()};
           this.rooms.set(code,room);
         }else {
           const code=String(message.code??'').trim().toUpperCase();
@@ -62,7 +73,13 @@ export class RoomService {
           if(room.players.size>=MAX_ROOM_PLAYERS)throw new Error('This room is full. Eight players maximum.');
         }
         const slot=SPAWNS.findIndex((_,slot)=>![...room.players.values()].some(p=>p.slot===slot));
-        player={id:session.id,name:safeName(message.name),character:message.character,slot,connected:true,ready:false,loaded:false,mic:message.mic===true,
+        const taken=new Set([...room.players.values()].map(p=>p.character));
+        let character=message.character;
+        if(taken.has(character)){
+          character=characters.findIndex((_,index)=>!taken.has(index));
+          if(character<0)throw new Error('No available characters remain in this room.');
+        }
+        player={id:session.id,name:safeName(message.name),character,slot,connected:true,ready:false,loaded:false,mic:message.mic===true,
           pose:{...SPAWNS[slot],yaw:Math.PI,animation:'Idle'}};
         room.players.set(session.id,player);session.room=room.code;room.error=null;
         // Membership changes invalidate earlier ready votes.
@@ -72,6 +89,13 @@ export class RoomService {
       }
       if(message.type==='leave'){this.leave(session);reply({ok:true});return;}
       if(!room||!player)throw new Error('Join a room first.');
+      if(message.type==='character') {
+        if(room.phase!=='waiting')throw new Error('Cannot change character after the team starts loading.');
+        if(!Number.isInteger(message.character)||message.character<0||message.character>=characters.length)throw new Error('Choose a valid character.');
+        if([...room.players.values()].some(p=>p.id!==session.id&&p.character===message.character))throw new Error('That character is already taken by another player.');
+        if(player.character!==message.character){player.character=message.character;player.ready=false;room.error=null;this.publish(room);}
+        reply({ok:true});return;
+      }
       if(message.type==='ready') {
         if(room.phase!=='waiting')throw new Error('The team is already loading.');
         player.ready=message.ready===true;room.error=null;
@@ -193,6 +217,57 @@ export class RoomService {
         player.lastCricketAt=now;
         this.broadcast(room,{type:'cricket',id:session.id,event},session.id);return;
       }
+      if(message.type==='world') {
+        if(room.phase!=='playing')return;
+        const event=message.event;
+        if(!event||typeof event!=='object'||Array.isArray(event))return;
+        const world=room.world;
+        if(event.k==='bike-mount') {
+          const bike=Number.isInteger(event.bikeId)?world.bikes[event.bikeId]:null;
+          if(!bike||(bike.riderId&&bike.riderId!==session.id))return;
+          for(const other of Object.values(world.bikes)){
+            if(other.riderId===session.id&&other.id!==bike.id){
+              other.riderId=null;other.wheelie=0;other.steer=0;
+              this.broadcast(room,{type:'world',id:session.id,event:{k:'bike-dismount',bikeId:other.id,x:other.x,y:other.y,z:other.z,yaw:other.yaw}},session.id);
+            }
+          }
+          bike.riderId=session.id;bike.wheelie=0;bike.steer=0;
+          this.broadcast(room,{type:'world',id:session.id,event:{k:'bike-mount',bikeId:bike.id,riderId:session.id}},session.id);return;
+        }
+        if(event.k==='bike-pose') {
+          const bike=Number.isInteger(event.bikeId)?world.bikes[event.bikeId]:null;
+          if(!bike||bike.riderId!==session.id)return;
+          if(![event.x,event.y,event.z,event.yaw].every(Number.isFinite))return;
+          if(event.x < -130||event.x>100||event.y < -6||event.y>35||event.z < -115||event.z>200)return;
+          const now=Date.now();if(now-(player.lastBikeAt||0)<35)return;
+          player.lastBikeAt=now;
+          const w=Number.isFinite(event.w)?Math.max(0,Math.min(1,event.w)):0;
+          const s=Number.isFinite(event.s)?Math.max(-0.5,Math.min(0.5,event.s)):0;
+          bike.x=event.x;bike.y=event.y;bike.z=event.z;bike.yaw=event.yaw%(Math.PI*2);bike.wheelie=w;bike.steer=s;
+          this.broadcast(room,{type:'world',id:session.id,event:{k:'bike-pose',bikeId:bike.id,riderId:session.id,x:bike.x,y:bike.y,z:bike.z,yaw:bike.yaw,w,s}},session.id);return;
+        }
+        if(event.k==='bike-dismount') {
+          const bike=Number.isInteger(event.bikeId)?world.bikes[event.bikeId]:null;
+          if(!bike||bike.riderId!==session.id)return;
+          if([event.x,event.y,event.z,event.yaw].every(Number.isFinite)&&event.x>=-130&&event.x<=100&&event.y>=-6&&event.y<=35&&event.z>=-115&&event.z<=200){
+            bike.x=event.x;bike.y=event.y;bike.z=event.z;bike.yaw=event.yaw%(Math.PI*2);
+          }
+          bike.riderId=null;bike.wheelie=0;bike.steer=0;
+          this.broadcast(room,{type:'world',id:session.id,event:{k:'bike-dismount',bikeId:bike.id,x:bike.x,y:bike.y,z:bike.z,yaw:bike.yaw}},session.id);return;
+        }
+        if(event.k==='esp32') {
+          if(typeof event.fixed!=='boolean')return;
+          const blinkMs=Number.isFinite(event.blinkMs)?Math.max(80,Math.min(3000,Math.round(event.blinkMs))):500;
+          world.esp32={fixed:event.fixed,blinkMs,by:player.name};
+          this.broadcast(room,{type:'world',id:session.id,event:{k:'esp32',fixed:world.esp32.fixed,blinkMs,by:player.name}},session.id);return;
+        }
+        if(event.k==='night') {
+          if(typeof event.enabled!=='boolean')return;
+          world.night=event.enabled;
+          this.broadcast(room,{type:'world',id:session.id,event:{k:'night',enabled:world.night,by:player.name}},session.id);return;
+        }
+        return;
+      }
       if(message.type==='signal') {
         if(message.to===session.id||!room.players.has(message.to))return;
         const signal=message.signal;
@@ -214,10 +289,20 @@ export class RoomService {
     for(const p of room.players.values()){p.loaded=false;p.ready=false;}
     this.publish(room);
   }
+  releasePlayerBikes(room, sessionId) {
+    if (!room?.world?.bikes) return;
+    for (const bike of Object.values(room.world.bikes)) {
+      if (bike.riderId === sessionId) {
+        bike.riderId = null; bike.wheelie = 0; bike.steer = 0;
+        this.broadcast(room, {type: 'world', id: sessionId, event: {k: 'bike-dismount', bikeId: bike.id, x: bike.x, y: bike.y, z: bike.z, yaw: bike.yaw}}, sessionId);
+      }
+    }
+  }
   leave(session) {
     clearTimeout(session.expiry);this.resumeSessions.delete(session.resumeToken);session.resumeToken=null;
     const room=this.rooms.get(session.room);session.room=null;
     if(!room)return;
+    this.releasePlayerBikes(room, session.id);
     if(room.carrom) {
       room.carrom=null;
       this.broadcast(room,{type:'carrom',id:session.id,event:{k:'reset'}},session.id);
@@ -233,6 +318,7 @@ export class RoomService {
     this.sessions.delete(session.id);
     const room=this.rooms.get(session.room),player=room?.players.get(session.id);
     if(!player)return;
+    this.releasePlayerBikes(room, session.id);
     if(room.carrom) {
       room.carrom=null;
       this.broadcast(room,{type:'carrom',id:session.id,event:{k:'reset'}},session.id);

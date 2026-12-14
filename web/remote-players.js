@@ -10,7 +10,7 @@ export class RemotePlayers {
     for(const player of room.players){
       if(player.id===selfId||player.connected===false)continue;
       if(this.players.has(player.id))continue;
-      const root=new THREE.Group();this.scene.add(root);
+      const root=new THREE.Group();root.rotation.order='YXZ';this.scene.add(root);
       const data={root,rig:null,bike:null,target:new THREE.Vector3(player.pose.x,player.pose.y,player.pose.z),yaw:player.pose.yaw,animation:player.pose.animation};
       root.position.copy(data.target);root.rotation.y=data.yaw;this.players.set(player.id,data);
       const canvas=document.createElement('canvas');canvas.width=512;canvas.height=80;
@@ -21,19 +21,30 @@ export class RemotePlayers {
     }
   }
   pose({id,pose}){const player=this.players.get(id);if(!player)return;player.target.set(pose.x,pose.y,pose.z);player.yaw=pose.yaw;player.animation=pose.animation;player.received=performance.now();}
-  update(dt){for(const player of this.players.values()){
-    const prevX=player.root.position.x,prevZ=player.root.position.z;
-    player.root.position.lerp(player.target,1-Math.exp(-12*dt));
-    const angle=Math.atan2(Math.sin(player.yaw-player.root.rotation.y),Math.cos(player.yaw-player.root.rotation.y));player.root.rotation.y+=angle*(1-Math.exp(-12*dt));
-    const anim=performance.now()-(player.received||0)>600?(player.animation==='Ride'?'Ride':'Idle'):player.animation;
-    player.rig?.setAnimation(anim);player.rig?.mixer.update(dt);
-    if(anim==='Ride'){
-      if(!player.bike){player.bike=createBicycleMesh();player.bike.kickstand.visible=false;player.root.add(player.bike.group);}
-      player.bike.group.visible=true;
-      const moved=Math.hypot(player.root.position.x-prevX,player.root.position.z-prevZ);
-      if(moved>1e-4)player.bike.spin(moved);
-    }else if(player.bike){player.bike.group.visible=false;}
-  }}
+  update(dt,syncedBikes=null){
+    const bikeByRider=new Map();
+    if(syncedBikes)for(const b of syncedBikes)if(b.riderId)bikeByRider.set(b.riderId,b);
+    for(const [id,player] of this.players.entries()){
+      const prevX=player.root.position.x,prevZ=player.root.position.z;
+      const sharedBike=bikeByRider.get(id)||null;
+      const anim=performance.now()-(player.received||0)>600?(player.animation==='Ride'?'Ride':'Idle'):player.animation;
+      player.rig?.setAnimation(anim);player.rig?.mixer.update(dt);
+      if(sharedBike&&anim==='Ride'){
+        if(player.bike)player.bike.group.visible=false;
+        sharedBike.syncRider(player.root);
+        continue;
+      }
+      if(player.root.rotation.x!==0||player.root.rotation.z!==0)player.root.rotation.set(0,player.root.rotation.y,0);
+      player.root.position.lerp(player.target,1-Math.exp(-12*dt));
+      const angle=Math.atan2(Math.sin(player.yaw-player.root.rotation.y),Math.cos(player.yaw-player.root.rotation.y));player.root.rotation.y+=angle*(1-Math.exp(-12*dt));
+      if(anim==='Ride'){
+        if(!player.bike){player.bike=createBicycleMesh();player.bike.kickstand.visible=false;player.root.add(player.bike.group);}
+        player.bike.group.visible=true;
+        const moved=Math.hypot(player.root.position.x-prevX,player.root.position.z-prevZ);
+        if(moved>1e-4)player.bike.spin(moved);
+      }else if(player.bike){player.bike.group.visible=false;}
+    }
+  }
   remove(id){const player=this.players.get(id);if(!player)return;this.scene.remove(player.root);player.rig?.dispose();player.bike?.dispose();player.label.material.map.dispose();player.label.material.dispose();this.players.delete(id);}
   clear(){for(const id of this.players.keys())this.remove(id);}
 }

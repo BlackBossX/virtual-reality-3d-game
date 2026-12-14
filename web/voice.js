@@ -2,7 +2,7 @@
 // Transceivers exist even while muted, so listeners do not need mic permission.
 export class VoiceChat extends EventTarget {
   constructor(network){
-    super();this.network=network;this.stream=null;this.enabled=false;this.peers=new Map();this.ids=[];this.iceServers=[];this.joined=false;this.generation=0;this.soundBlocked=false;
+    super();this.network=network;this.stream=null;this.enabled=false;this.outputMuted=false;this.peers=new Map();this.ids=[];this.iceServers=[];this.joined=false;this.generation=0;this.soundBlocked=false;
     network.addEventListener('signal',event=>this.receive(event.detail));
   }
   emit(message=''){this.dispatchEvent(new CustomEvent('change',{detail:{enabled:this.enabled,message,soundBlocked:this.soundBlocked,peers:[...this.peers].map(([id,p])=>({id,state:p.pc.connectionState}))}}));}
@@ -36,7 +36,7 @@ export class VoiceChat extends EventTarget {
   ensure(id){
     if(this.peers.has(id))return this.peers.get(id);
     const pc=new RTCPeerConnection({iceServers:this.iceServers});
-    const audio=document.createElement('audio');audio.autoplay=true;audio.setAttribute('playsinline','');audio.dataset.peer=id;document.getElementById('remote-audio').append(audio);
+    const audio=document.createElement('audio');audio.autoplay=true;audio.muted=this.outputMuted;audio.setAttribute('playsinline','');audio.dataset.peer=id;document.getElementById('remote-audio').append(audio);
     const transceiver=pc.addTransceiver('audio',{direction:'sendrecv'});
     const peer={pc,audio,sender:transceiver.sender,makingOffer:false,ignoreOffer:false,settingAnswer:false,polite:this.network.id.localeCompare(id)>0,candidates:[],restarted:false};
     this.peers.set(id,peer);
@@ -73,6 +73,10 @@ export class VoiceChat extends EventTarget {
       }
     }catch{if(!peer.ignoreOffer)this.emit('Voice could not connect to a teammate. Leave and rejoin to retry.');}
   }
+  setOutputMuted(muted){
+    this.outputMuted=Boolean(muted);
+    for(const peer of this.peers.values())peer.audio.muted=this.outputMuted;
+  }
   async unlock(){
     const generation=this.generation;let blocked=false;
     for(const peer of this.peers.values())if(peer.audio.srcObject)try{await peer.audio.play();}catch{blocked=true;}
@@ -82,6 +86,6 @@ export class VoiceChat extends EventTarget {
   leave(){
     this.generation++;this.soundBlocked=false;this.joined=false;this.ids=[];
     for(const peer of this.peers.values()){peer.pc.close();peer.audio.srcObject=null;peer.audio.remove();}this.peers.clear();
-    for(const track of this.stream?.getTracks()||[]){track.onended=null;track.stop();}this.stream=null;this.enabled=false;this.emit('Microphone off. You left voice chat.');
+    for(const track of this.stream?.getTracks()||[]){track.onended=null;track.stop();}this.stream=null;this.enabled=false;this.emit('');
   }
 }

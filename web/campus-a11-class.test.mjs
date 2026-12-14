@@ -64,6 +64,13 @@ test('A11 VR classroom cuts a traversable doorway into Repo_A11 and builds tiere
   }
 
   assert.equal(classroom.studentSeats.length, 12, '12 student seats across tiered lecture desks');
+  assert.equal(classroom.playerSeats.length, 21, '21 open player seats across all 5 tiered rows');
+  const firstSeat = classroom.playerSeats[0];
+  const found = classroom.findAvailableSeat(firstSeat.position.clone().add(new THREE.Vector3(0.4, 0, 0.3)));
+  assert.equal(found, firstSeat, 'player near an open A11 seat can sit');
+  const blocked = classroom.findAvailableSeat(firstSeat.position, [{id: 'other', connected: true, pose: {x: firstSeat.position.x, z: firstSeat.position.z}}], 'self');
+  assert.notEqual(blocked, firstSeat, 'occupied A11 seat is skipped for another player');
+  assert.equal(classroom.findAvailableSeat(outsideStart), null, 'cannot sit from outside A11');
   const insideAisle = classroom.group.localToWorld(new THREE.Vector3(-1, 0.08, -2.0));
   assert.equal(classroom.containsPoint(insideAisle), true);
   assert.equal(classroom.containsPoint(outsideStart), false);

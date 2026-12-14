@@ -221,6 +221,7 @@ export class CampusA11Class {
     this.colliders = [];
     this.grounds = [];
     this.actors = [];
+    this.playerSeats = [];
     this.isInside = false;
     this.actorsLoaded = false;
     this.loadingActors = false;
@@ -254,6 +255,42 @@ export class CampusA11Class {
 
     this._buildLectureHall();
     this.group.updateMatrixWorld(true);
+    this._buildPlayerSeats();
+  }
+
+  _buildPlayerSeats() {
+    this.playerSeats = [];
+    const originWorld = this.group.localToWorld(new THREE.Vector3(0, 0, 0));
+    const frontWorld = this.group.localToWorld(new THREE.Vector3(1, 0, 0)).sub(originWorld);
+    const seatYaw = Math.atan2(-frontWorld.x, -frontWorld.z);
+    for (let row = 0; row < 5; row++) {
+      const tierFloorY = FLOOR_Y + row * 0.18;
+      const rowX = -2.4 - row * 2.55;
+      const zs = row < 4 ? [-3.9, -6.7, -9.7, -12.7] : [-3.9, -6.0, -8.2, -10.4, -12.7];
+      for (const sz of zs) {
+        const position = this.group.localToWorld(new THREE.Vector3(rowX - 0.30, tierFloorY, sz));
+        this.playerSeats.push({position, yaw: seatYaw, row, kind: 'a11'});
+      }
+    }
+  }
+
+  findAvailableSeat(worldPoint, players = [], selfId = null) {
+    if (!this.playerSeats.length || !this.containsPoint(worldPoint)) return null;
+    let best = null, bestDist = 2.6;
+    for (const seat of this.playerSeats) {
+      const dy = Math.abs(worldPoint.y - seat.position.y);
+      if (dy > 1.1) continue;
+      const dist = Math.hypot(worldPoint.x - seat.position.x, worldPoint.z - seat.position.z);
+      if (dist > bestDist) continue;
+      const occupied = Array.isArray(players) && players.some(p =>
+        p && p.id !== selfId && p.connected !== false && p.pose &&
+        Math.hypot(p.pose.x - seat.position.x, p.pose.z - seat.position.z) < 0.75
+      );
+      if (occupied) continue;
+      best = seat;
+      bestDist = dist;
+    }
+    return best;
   }
 
   _buildLectureHall() {

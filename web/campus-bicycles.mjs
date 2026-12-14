@@ -80,6 +80,7 @@ function buildWheel(tireMat, rimMat) {
 export function createBicycleMesh(frameColor = FRAME_COLORS[0]) {
   const root = new THREE.Group();
   root.name = 'Rideable_Bicycle';
+  root.rotation.order = 'YZX';
 
   const frameMat = new THREE.MeshStandardMaterial({color: frameColor, roughness: 0.42, metalness: 0.25});
   const darkMat = new THREE.MeshStandardMaterial({color: 0x1e2226, roughness: 0.82, metalness: 0.1});
@@ -152,14 +153,29 @@ export function createBicycleMesh(frameColor = FRAME_COLORS[0]) {
   frontWheel.position.set(0, -(0.82 - WHEEL_RADIUS), 0.18);
 
   steerPivot.add(forkMesh, grips, lamp, frontWheel);
-  root.add(frameMesh, trimMesh, kickstand, rearWheel, steerPivot);
+
+  // Pivot around the rear axle so wheelies keep the rear tire planted on the ground.
+  const wheeliePivot = new THREE.Group();
+  wheeliePivot.position.copy(rearAxle);
+  const bodyShift = new THREE.Group();
+  bodyShift.position.copy(rearAxle).negate();
+  const riderAnchor = new THREE.Object3D();
+  bodyShift.add(frameMesh, trimMesh, kickstand, rearWheel, steerPivot, riderAnchor);
+  wheeliePivot.add(bodyShift);
+  root.add(wheeliePivot);
 
   return {
     group: root,
+    wheeliePivot,
+    bodyShift,
+    riderAnchor,
     rearWheel,
     frontWheel,
     steerPivot,
     kickstand,
+    riderId: null,
+    wheelie: 0,
+    remoteTarget: null,
     spin(distanceDelta) {
       const angle = distanceDelta / WHEEL_RADIUS;
       rearWheel.rotation.x += angle;
@@ -167,6 +183,17 @@ export function createBicycleMesh(frameColor = FRAME_COLORS[0]) {
     },
     setSteer(steerAngle) {
       steerPivot.rotation.y = THREE.MathUtils.clamp(steerAngle, -0.45, 0.45);
+    },
+    setWheelie(amount) {
+      const clamped = THREE.MathUtils.clamp(amount, 0, 1);
+      this.wheelie = clamped;
+      wheeliePivot.rotation.x = clamped ? -clamped * 0.56 : 0;
+    },
+    syncRider(riderObject) {
+      if (!riderObject) return;
+      root.updateWorldMatrix(true, true);
+      riderAnchor.getWorldPosition(riderObject.position);
+      riderAnchor.getWorldQuaternion(riderObject.quaternion);
     },
     dispose() {
       root.traverse(obj => {
@@ -198,6 +225,7 @@ export class CampusBicycles {
     this.activeBike = null;
     this.speed = 0;
     this.steer = 0;
+    this.wheelie = 0;
   }
 
   place(parent, groundAt, {count = DEFAULT_BIKE_COUNT, random = Math.random} = {}) {
@@ -217,11 +245,12 @@ export class CampusBicycles {
     return this.bikes;
   }
 
-  findNearest(point, radius = BIKE_MOUNT_RADIUS) {
+  findNearest(point, radius = BIKE_MOUNT_RADIUS, selfId = null) {
     if (this.activeBike) return this.activeBike;
     let best = null;
     let bestDist = radius;
     for (const bike of this.bikes) {
+      if (bike.riderId && bike.riderId !== selfId) continue;
       const dy = Math.abs(bike.group.position.y - point.y);
       if (dy > 1.8) continue;
       const dist = Math.hypot(bike.group.position.x - point.x, bike.group.position.z - point.z);
@@ -233,11 +262,16 @@ export class CampusBicycles {
     return best;
   }
 
-  mount(bike) {
+  mount(bike, riderId = null) {
     if (!bike || this.activeBike) return false;
+    if (bike.riderId && bike.riderId !== riderId) return false;
     this.activeBike = bike;
+    bike.riderId = riderId;
+    bike.remoteTarget = null;
     this.speed = 0;
     this.steer = 0;
+    this.wheelie = 0;
+    bike.setWheelie(0);
     bike.kickstand.visible = false;
     return true;
   }
@@ -249,22 +283,106 @@ export class CampusBicycles {
     pos.y = floorAt(groundAt, pos.x, pos.z);
     bike.group.rotation.z = 0;
     bike.setSteer(0);
+    bike.setWheelie(0);
     bike.kickstand.visible = true;
+    bike.riderId = null;
+    bike.remoteTarget = null;
     this.activeBike = null;
     this.speed = 0;
     this.steer = 0;
+    this.wheelie = 0;
     return bike;
   }
 
-  updateMounted(playerPos, avatarYaw, signedDistance, steerInput, dt) {
+  updateMounted(playerPos, avatarYaw, signedDistance, steerInput, dt, wheelieInput = false, riderObject = null) {
     const bike = this.activeBike;
     if (!bike) return;
     bike.group.position.copy(playerPos);
+    bike.group.rotation.x = 0;
     bike.group.rotation.y = avatarYaw;
     this.steer = THREE.MathUtils.damp(this.steer, steerInput * 0.32, 9, dt);
     bike.setSteer(this.steer);
     bike.group.rotation.z = THREE.MathUtils.damp(bike.group.rotation.z, -this.steer * 0.45, 8, dt);
+    const targetWheelie = wheelieInput ? 1 : 0;
+    this.wheelie = THREE.MathUtils.damp(this.wheelie, targetWheelie, wheelieInput ? 8 : 10, dt);
+    bike.setWheelie(this.wheelie);
     bike.spin(signedDistance);
+    if (riderObject) bike.syncRider(riderObject);
+  }
+
+  syncFromWorld(worldBikes, selfId, groundAt) {
+    if (!worldBikes || !this.bikes.length) return;
+    for (const bike of this.bikes) {
+      const state = worldBikes[bike.id];
+      if (!state) continue;
+      if (this.activeBike === bike && state.riderId === selfId) continue;
+      if (this.activeBike === bike && state.riderId !== selfId) {
+        this.dismount(groundAt);
+      }
+      bike.riderId = state.riderId || null;
+      bike.kickstand.visible = !bike.riderId;
+      const y = Number.isFinite(state.y) ? state.y : floorAt(groundAt, state.x, state.z);
+      bike.group.position.set(state.x, y, state.z);
+      bike.group.rotation.y = state.yaw || 0;
+      bike.group.rotation.z = 0;
+      bike.setSteer(state.steer || 0);
+      bike.setWheelie(state.wheelie || 0);
+      bike.remoteTarget = bike.riderId ? {x: state.x, y, z: state.z, yaw: state.yaw || 0, steer: state.steer || 0, wheelie: state.wheelie || 0} : null;
+    }
+  }
+
+  receiveWorldEvent(event, selfId, groundAt) {
+    if (!event || !this.bikes.length) return;
+    const bike = this.bikes[event.bikeId];
+    if (!bike) return;
+    if (event.k === 'bike-mount') {
+      if (event.riderId === selfId) return;
+      if (this.activeBike === bike) this.dismount(groundAt);
+      bike.riderId = event.riderId;
+      bike.kickstand.visible = false;
+      bike.remoteTarget = {
+        x: bike.group.position.x, y: bike.group.position.y, z: bike.group.position.z,
+        yaw: bike.group.rotation.y, steer: 0, wheelie: 0,
+      };
+    } else if (event.k === 'bike-pose') {
+      if (event.riderId === selfId || this.activeBike === bike) return;
+      bike.riderId = event.riderId;
+      bike.kickstand.visible = false;
+      bike.remoteTarget = {
+        x: event.x, y: event.y, z: event.z,
+        yaw: event.yaw, steer: event.s || 0, wheelie: event.w || 0,
+      };
+    } else if (event.k === 'bike-dismount') {
+      if (this.activeBike === bike) return;
+      bike.riderId = null;
+      bike.remoteTarget = null;
+      bike.kickstand.visible = true;
+      const y = Number.isFinite(event.y) ? event.y : floorAt(groundAt, event.x, event.z);
+      bike.group.position.set(event.x, y, event.z);
+      bike.group.rotation.y = event.yaw;
+      bike.group.rotation.z = 0;
+      bike.setSteer(0);
+      bike.setWheelie(0);
+    }
+  }
+
+  updateRemote(dt) {
+    const blend = Math.min(1, dt * 12);
+    for (const bike of this.bikes) {
+      if (bike === this.activeBike || !bike.remoteTarget) continue;
+      const t = bike.remoteTarget;
+      const prevX = bike.group.position.x, prevZ = bike.group.position.z;
+      bike.group.position.x += (t.x - prevX) * blend;
+      bike.group.position.y += (t.y - bike.group.position.y) * blend;
+      bike.group.position.z += (t.z - prevZ) * blend;
+      const dyaw = Math.atan2(Math.sin(t.yaw - bike.group.rotation.y), Math.cos(t.yaw - bike.group.rotation.y));
+      bike.group.rotation.y += dyaw * blend;
+      const moved = Math.hypot(bike.group.position.x - prevX, bike.group.position.z - prevZ);
+      bike.spin(moved);
+      bike.setSteer(THREE.MathUtils.damp(bike.steerPivot.rotation.y, t.steer, 10, dt));
+      bike.group.rotation.z = THREE.MathUtils.damp(bike.group.rotation.z, -t.steer * 0.45, 8, dt);
+      bike.setWheelie(THREE.MathUtils.damp(bike.wheelie, t.wheelie, 10, dt));
+    }
   }
 
   clear() {
@@ -276,5 +394,6 @@ export class CampusBicycles {
     this.activeBike = null;
     this.speed = 0;
     this.steer = 0;
+    this.wheelie = 0;
   }
 }

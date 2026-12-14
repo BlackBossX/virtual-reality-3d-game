@@ -10,13 +10,33 @@ function fixture(options={}){
   return {service,connect,act,messages};
 }
 const profile={name:'Explorer',character:0};
-test('eight-player capacity, unique slots, same character allowed, and room-code normalization',()=>{
+test('eight-player capacity, unique slots, unique characters per player, and room-code normalization',()=>{
   const f=fixture(),players=Array.from({length:9},(_,i)=>f.connect('p'+i));
   f.act(players[0],'create',profile);const code=players[0].room;
   for(let i=1;i<8;i++)f.act(players[i],'join',{...profile,code:code.toLowerCase()});
-  assert.equal(f.service.rooms.get(code).players.size,8);
-  assert.equal(new Set([...f.service.rooms.get(code).players.values()].map(p=>p.slot)).size,8);
+  const members=[...f.service.rooms.get(code).players.values()];
+  assert.equal(members.length,8);
+  assert.equal(new Set(members.map(p=>p.slot)).size,8);
+  assert.equal(new Set(members.map(p=>p.character)).size,8);
   const result=f.act(players[8],'join',{...profile,code});assert.equal(result.ok,false);assert.match(result.error,/full/);assert.equal(players[8].room,null);f.service.close();
+});
+test('players can select unique characters in the waiting room and taken characters are rejected',()=>{
+  const f=fixture(),a=f.connect('a'),b=f.connect('b');
+  f.act(a,'create',{name:'Alice',character:0});const code=a.room;
+  f.act(b,'join',{name:'Bob',character:0,code});
+  const room=f.service.rooms.get(code);
+  assert.equal(room.players.get('a').character,0);
+  assert.notEqual(room.players.get('b').character,0);
+  assert.equal(f.act(b,'character',{character:0}).ok,false);
+  f.act(b,'ready',{ready:true});
+  assert.equal(f.act(b,'character',{character:4}).ok,true);
+  assert.equal(room.players.get('b').character,4);
+  assert.equal(room.players.get('b').ready,false);
+  assert.equal(f.act(a,'character',{character:4}).ok,false);
+  f.act(a,'ready',{ready:true});f.act(b,'ready',{ready:true});
+  assert.equal(room.phase,'loading');
+  assert.equal(f.act(a,'character',{character:5}).ok,false);
+  f.service.close();
 });
 test('all ready begins loading; all loaded begins play with eight distinct spawns',()=>{
   const f=fixture(),players=Array.from({length:8},(_,i)=>f.connect('p'+i));f.act(players[0],'create',profile);const code=players[0].room;
@@ -250,5 +270,42 @@ test('retired slap messages cannot affect teammates',()=>{
   f.act(a,'slap',{to:'b'});
   assert.equal(f.messages.get('b').length,before);
   assert.deepEqual(room.players.get('b').pose,pose);
+  f.service.close();
+});
+
+test('multiplayer world sync relays bikes (with wheelie), ESP32 task, night mode, and releases bikes on disconnect',()=>{
+  const f=fixture(),a=f.connect('a'),b=f.connect('b');
+  f.act(a,'create',{name:'Alice',character:0});
+  f.act(b,'join',{name:'Bob',character:1,code:a.room});
+  const room=f.service.rooms.get(a.room);room.phase='playing';
+
+  f.act(a,'world',{event:{k:'bike-mount',bikeId:0}});
+  assert.equal(room.world.bikes[0].riderId,'a');
+  assert.deepEqual(f.messages.get('b').at(-1),{type:'world',id:'a',event:{k:'bike-mount',bikeId:0,riderId:'a'}});
+
+  // Another player cannot steal an already-ridden bike
+  f.act(b,'world',{event:{k:'bike-mount',bikeId:0}});
+  assert.equal(room.world.bikes[0].riderId,'a');
+
+  // Bike pose + wheelie relays to teammates
+  f.act(a,'world',{event:{k:'bike-pose',bikeId:0,x:28,y:0.06,z:2,yaw:1.1,w:0.85,s:0.2}});
+  assert.equal(room.world.bikes[0].wheelie,0.85);
+  assert.equal(f.messages.get('b').at(-1).event.w,0.85);
+
+  // ESP32 task syncs to room world and broadcasts
+  f.act(b,'world',{event:{k:'esp32',fixed:true,blinkMs:400}});
+  assert.equal(room.world.esp32.fixed,true);
+  assert.equal(room.world.esp32.blinkMs,400);
+  assert.equal(f.messages.get('a').at(-1).event.k,'esp32');
+
+  // Night mode syncs to room world
+  f.act(a,'world',{event:{k:'night',enabled:true}});
+  assert.equal(room.world.night,true);
+  assert.equal(f.messages.get('b').at(-1).event.enabled,true);
+
+  // Disconnecting releases the rider's bike
+  f.service.disconnect(a);
+  assert.equal(room.world.bikes[0].riderId,null);
+  assert.equal(room.world.bikes[0].wheelie,0);
   f.service.close();
 });

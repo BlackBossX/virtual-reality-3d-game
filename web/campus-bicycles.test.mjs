@@ -157,3 +157,43 @@ test('bicycles cannot ride inside Dharmaloka Hall, Faculty Auditorium, or Base C
   const canteenThreshold = CANTEEN_DOOR_ORIGIN.clone().add(new Vector3(0.3, 0, 0));
   assert.equal(isBicycleBlockedByBuildings(canteenThreshold, new Vector3(-1, 0, 0), checks), true);
 });
+
+test('bicycle pops a rear-axle wheelie on Space and syncs remote riders cleanly', () => {
+  const parent = new Group();
+  const bicycles = new CampusBicycles();
+  bicycles.place(parent, () => 0.06, {count: 2, random: seeded(7)});
+  const bike = bicycles.bikes[0];
+
+  assert.equal(bicycles.mount(bike, 'p1'), true);
+  const rider = new Group();
+  parent.add(rider);
+  for (let i = 0; i < 12; i++) {
+    // Turn through an oblique yaw (1.25 rad) with active steering while wheeling
+    bicycles.updateMounted(new Vector3(30, 0.06, -1 + i * 0.1), 1.25, 0.1, 1, 0.05, true, rider);
+  }
+  assert.ok(bicycles.wheelie > 0.7, 'holding wheelie lifts the bicycle nose');
+  assert.ok(bike.wheeliePivot.rotation.x < -0.35, 'rear-axle pivot tilts front wheel up');
+
+  // Rider body and bicycle frame must stay 100% collinear when wheeling + turning
+  bike.group.updateWorldMatrix(true, true);
+  rider.updateWorldMatrix(true, true);
+  const bikeUp = new Vector3(0, 1, 0).transformDirection(bike.bodyShift.matrixWorld);
+  const riderUp = new Vector3(0, 1, 0).transformDirection(rider.matrixWorld);
+  const bikeFwd = new Vector3(0, 0, 1).transformDirection(bike.bodyShift.matrixWorld);
+  const riderFwd = new Vector3(0, 0, 1).transformDirection(rider.matrixWorld);
+  assert.ok(bikeUp.distanceTo(riderUp) < 1e-5, 'rider up-axis matches bicycle lean & wheelie pitch during turn');
+  assert.ok(bikeFwd.distanceTo(riderFwd) < 1e-5, 'rider forward-axis matches bicycle heading & wheelie pitch during turn');
+
+  // Dismounting lowers the wheelie back to level
+  bicycles.dismount(() => 0.06);
+  assert.equal(bicycles.wheelie, 0);
+  assert.equal(bike.wheeliePivot.rotation.x, 0);
+
+  // Remote rider claims bike 1 and pops a wheelie
+  bicycles.receiveWorldEvent({k: 'bike-mount', bikeId: 1, riderId: 'p2'}, 'p1', () => 0.06);
+  assert.equal(bicycles.bikes[1].riderId, 'p2');
+  assert.equal(bicycles.findNearest(bicycles.bikes[1].group.position, 2.6, 'p1'), null, 'remote-ridden bike is unavailable to mount');
+  bicycles.receiveWorldEvent({k: 'bike-pose', bikeId: 1, riderId: 'p2', x: 10, y: 0.06, z: 12, yaw: 0.5, w: 0.9, s: 0.1}, 'p1', () => 0.06);
+  for (let i = 0; i < 10; i++) bicycles.updateRemote(0.05);
+  assert.ok(bicycles.bikes[1].wheelie > 0.6, 'remote bicycle interpolates wheelie');
+});

@@ -56,8 +56,8 @@ export function coverCampus(root) {
   }
 }
 
-export function createSnowfall(scene, pixelRatio) {
-  const seeds = new Float32Array(1400 * 3);
+export function createSnowfall(scene, pixelRatio, count = 1400) {
+  const seeds = new Float32Array(count * 3);
   for (let i = 0; i < seeds.length; i++) seeds[i] = Math.random();
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(seeds, 3));
