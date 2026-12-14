@@ -16,7 +16,7 @@ import {FestiveLighting} from './festive-lighting.js';
 import {HeadEmotes} from './emotes.js';
 import {bodyActions,emotes} from './social-catalog.mjs';
 import {CricketMatch,shouldShowScorecard} from './cricket-pitch.js';
-import {IndoorDjParty} from './dj-party.js?v=auditorium-audio-1';
+import {IndoorDjParty,COCKTAIL_MENU,cocktailDizzyStrength} from './dj-party.js?v=cocktail-bay-1';
 import {findBenchSeats,findAvailableBench} from './bench-seating.mjs';
 import {createCampusBikePark} from './campus-bike-park.mjs';
 import {createCampusBorderFence} from './campus-border-fence.mjs?v=mobile-opt-1';
@@ -184,6 +184,76 @@ function toggleBenchSeat(){
   playerCharacter?.setAnimation('Sit');
 }
 $('bench-action').onclick=toggleBenchSeat;
+let cocktailMenuOpen=false;
+let cocktailMenuDismissed=false;
+let dizzyUntil=0;
+const cocktailList=$('cocktail-list');
+const cocktailMenuStatus=$('cocktail-menu-status');
+const dizzyVeil=$('dizzy-veil');
+const BASE_FOV=72;
+function fillCocktailMenu(){
+  cocktailList.replaceChildren(...COCKTAIL_MENU.map((drink,index)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.drinkId=drink.id;
+    button.setAttribute('role','listitem');
+    button.innerHTML=`<span class="cocktail-key">${index+1}</span><span class="cocktail-copy"><strong>${drink.name}</strong><span>${drink.blurb}</span></span><span class="cocktail-price">Rs. ${drink.price}</span>`;
+    button.onclick=()=>orderCocktail(drink.id);
+    return button;
+  }));
+}
+fillCocktailMenu();
+function setCocktailMenuOpen(open){
+  const next=!!open;
+  const wasOpen=cocktailMenuOpen;
+  cocktailMenuOpen=next;
+  $('cocktail-menu').hidden=!cocktailMenuOpen;
+  $('cocktail-action').hidden=true;
+  if(cocktailMenuOpen&&!wasOpen){
+    cocktailMenuStatus.textContent='Tap a drink or press 1–4 to order.';
+  }
+}
+function closeCocktailMenu(){setCocktailMenuOpen(false);}
+function dismissCocktailMenu(){
+  cocktailMenuDismissed=true;
+  closeCocktailMenu();
+}
+function syncCocktailMenu(nearCocktail){
+  if(!nearCocktail){
+    cocktailMenuDismissed=false;
+    if(cocktailMenuOpen)closeCocktailMenu();
+    return;
+  }
+  if(active&&!sitting&&!cocktailMenuDismissed&&!cocktailMenuOpen)setCocktailMenuOpen(true);
+}
+function orderCocktail(drinkId){
+  if(!active||!ready||sitting)return;
+  const result=djParty.buyCocktailAt(player,drinkId);
+  if(result.ok){
+    status(`Bartender is pouring ${result.drink}…`);
+    cocktailMenuStatus.textContent=`Pouring ${result.drink} · Rs. ${result.price}…`;
+    return;
+  }
+  if(result.reason==='wait'){
+    cocktailMenuStatus.textContent='Bartender is still serving…';
+    status('Bartender is still serving…');
+    return;
+  }
+  if(result.reason==='far'){
+    closeCocktailMenu();
+    status('Stay at the bar counter to order.');
+  }
+}
+function receiveServedCocktail(){
+  const served=djParty.takeServedCocktail();
+  if(!served)return;
+  dizzyUntil=performance.now()+served.dizzyMs;
+  status(`Cheers — ${served.drink} for Rs. ${served.price}. Feeling dizzy for 30 seconds.`);
+  cocktailMenuStatus.textContent=`Served ${served.drink} · Rs. ${served.price}. Dizzy for 30s.`;
+  chooseEmote('✨');
+}
+$('cocktail-action').hidden=true;
+$('cocktail-menu-close').onclick=dismissCocktailMenu;
 function toggleTheatreSeat(){
   if(!active||!ready)return;
   if(sitting&&theatreSeatAnchor){sitting=false;seatAnchor=null;theatreSeatAnchor=null;playerCharacter?.setAnimation('Idle');return;}
@@ -314,7 +384,7 @@ function updateCarromControls(){
 $('change-character').onclick=async()=>{try{sessionStorage.removeItem('campus-solo');}catch{}if(network.room)await party.leave();else{pause();$('panel').hidden=true;lobby.show();}};
 function groundHitAt(point){ray.set(new THREE.Vector3(point.x,point.y+1.2,point.z),down);ray.far=50;return ray.intersectObjects(grounds,false)[0]||null;}
 function groundAt(point){return groundHitAt(point)?.point.y??null;}
-function reset(){sitting=false;seatAnchor=null;theatreSeatAnchor=null;player.set(spawn.x,spawn.y,spawn.z);const floor=groundAt(player);if(floor!==null)player.y=Math.max(player.y,floor);jumpMotion.reset();runCameraMotion.reset();jumpRequested=false;yaw=0;pitch=0;recenter();}
+function reset(){sitting=false;seatAnchor=null;theatreSeatAnchor=null;dizzyUntil=0;dizzyVeil.hidden=true;dizzyVeil.dataset.active='false';camera.fov=BASE_FOV;camera.updateProjectionMatrix();player.set(spawn.x,spawn.y,spawn.z);const floor=groundAt(player);if(floor!==null)player.y=Math.max(player.y,floor);jumpMotion.reset();runCameraMotion.reset();jumpRequested=false;yaw=0;pitch=0;recenter();}
 function recenter(){if(sensorSeen){const a=new THREE.Euler().setFromQuaternion(sensorQ,'YXZ');yawOffset=-a.y;}else{yaw=0;pitch=0;}}
 function orientation(event){if(event.alpha===null||event.beta===null||event.gamma===null)return;
   const angle=THREE.MathUtils.degToRad(screen.orientation?.angle??window.orientation??0);
@@ -333,7 +403,7 @@ async function enableMotion(){
 }
 $('motion').onclick=enableMotion;
 function start(){if(!ready)return;active=true;$('panel').hidden=true;$('help').setAttribute('aria-expanded','false');$('walking').textContent='Walking';$('start').textContent='Resume walking';}
-function pause(){active=false;sitting=false;seatAnchor=null;theatreSeatAnchor=null;bodyAction=null;$('social-panel').hidden=true;$('social-toggle').setAttribute('aria-expanded','false');$('cricket-prompt').hidden=true;$('bench-action').hidden=true;$('auditorium-seat').hidden=true;$('canteen-snack-panel').hidden=true;$('energy-boost-badge').hidden=true;keys.clear();jumpRequested=false;musicShow.silence();christmasDisplay.silence();campusTheatre.silence();$('walking').textContent='Paused';}
+function pause(){active=false;sitting=false;seatAnchor=null;theatreSeatAnchor=null;bodyAction=null;$('social-panel').hidden=true;$('social-toggle').setAttribute('aria-expanded','false');$('cricket-prompt').hidden=true;$('bench-action').hidden=true;$('cocktail-action').hidden=true;closeCocktailMenu();$('auditorium-seat').hidden=true;$('canteen-snack-panel').hidden=true;$('energy-boost-badge').hidden=true;keys.clear();jumpRequested=false;musicShow.silence();christmasDisplay.silence();campusTheatre.silence();$('walking').textContent='Paused';}
 function help(){if(lobby.visible||party.visible||!$('team-setup').hidden)return;const show=$('panel').hidden;$('panel').hidden=!show;$('help').setAttribute('aria-expanded',String(show));if(show)pause();}
 async function toggleCardboard(){
   if(!ready||lobby.visible||party.visible)return;
@@ -363,7 +433,7 @@ window.addEventListener('keydown',event=>{
   if(!event.repeat){
     if(event.code==='KeyN')$('night-mode').click();
     if(event.code==='KeyE'){event.preventDefault();toggleSocial();}
-    const number=Number(event.code.replace('Digit',''));if(number>=1&&number<=6){event.preventDefault();if(event.shiftKey)chooseEmote(emotes[number-1]);else chooseAction(bodyActions[number-1]);}
+    const number=Number(event.code.replace('Digit',''));if(number>=1&&number<=6&&!cocktailMenuOpen){event.preventDefault();if(event.shiftKey)chooseEmote(emotes[number-1]);else chooseAction(bodyActions[number-1]);}
     if(event.code==='KeyB'&&active){event.preventDefault();playCricketTurn();}
     if(event.code==='KeyV'&&active)toggleBenchSeat();
     if(event.code==='KeyT'&&active)toggleTheatreSeat();
@@ -372,6 +442,10 @@ window.addEventListener('keydown',event=>{
       if(event.code==='KeyO'){event.preventDefault();consumeCanteenItem('water');}
       if(event.code==='KeyP'){event.preventDefault();consumeCanteenItem('juice');}
     }
+    if(cocktailMenuOpen){
+      const drinkIndex=Number(event.code.replace('Digit',''))-1;
+      if(drinkIndex>=0&&drinkIndex<COCKTAIL_MENU.length){event.preventDefault();orderCocktail(COCKTAIL_MENU[drinkIndex].id);}
+    }
     if(carromOpen&&event.code==='KeyJ')campusCarrom.adjustAim(-0.08);
     if(carromOpen&&event.code==='KeyL')campusCarrom.adjustAim(0.08);
     if(carromOpen&&event.code==='KeyI')campusCarrom.adjustPower(0.05);
@@ -379,6 +453,7 @@ window.addEventListener('keydown',event=>{
     if(event.code==='Space'&&active&&!sitting){if(carromOpen)shootCarrom();else jumpRequested=true;}if(event.code==='KeyF'){third=!third;$('view').textContent=third?'Third person':'First person';}
     if(event.code==='KeyC')toggleCardboard();if(event.code==='KeyR')recenter();if(event.code==='Home')reset();if(event.code==='KeyH')help();
     if(event.code==='Escape'){
+      if(cocktailMenuOpen){dismissCocktailMenu();return;}
       if(campusCarrom.isBoardView)leaveCarromGame();
       else{pause();if(cardboard){cardboard=false;document.body.classList.remove('stereo');$('exit').hidden=true;$('divider').hidden=true;resize();}$('panel').hidden=false;$('help').setAttribute('aria-expanded','true');}
     }}
@@ -402,7 +477,8 @@ function frame(time){
   camera.getWorldDirection(direction);const heading=Math.atan2(-direction.x,-direction.z);
   let moving=false;
   const sprinting=keys.has('ShiftLeft')||keys.has('ShiftRight');
-  if(active&&ready&&!sitting&&!campusCarrom.isBoardView){const step=movement(Number(keys.has('KeyW'))-Number(keys.has('KeyS')),Number(keys.has('KeyD'))-Number(keys.has('KeyA')),heading,(sprinting?4.2:2.3)*canteenSnacks.speedMultiplier,dt);
+  const dizzyStrength=cocktailDizzyStrength(time,dizzyUntil,reducedMotion.matches);
+  if(active&&ready&&!sitting&&!campusCarrom.isBoardView){const walkSpeed=(sprinting?4.2:2.3)*canteenSnacks.speedMultiplier*(dizzyStrength>0?0.62:1);const step=movement(Number(keys.has('KeyW'))-Number(keys.has('KeyS')),Number(keys.has('KeyD'))-Number(keys.has('KeyA')),heading,walkSpeed,dt);
     const next=player.clone().add(new THREE.Vector3(step.x,0,step.z));const distance=Math.hypot(step.x,step.z);
     if(distance>0){ray.set(player.clone().add(new THREE.Vector3(0,.85,0)),new THREE.Vector3(step.x,0,step.z).normalize());ray.far=distance+.3;
       const blocked=ray.intersectObjects(meshes,false).length>0;const floor=groundAt(next);
@@ -456,6 +532,7 @@ function frame(time){
   headEmotes.update(time,reducedMotion.matches);
   for(const root of headEmotes.items.keys())if(!root.parent)headEmotes.remove(root);
   djParty.update(time,dt,player,active,musicShow.context,musicShow.enabled,reducedMotion.matches);
+  receiveServedCocktail();
   campusDetails.update(player,dt,cardboard);
   campusTheatre.update(time,player,active,reducedMotion.matches,musicShow.enabled);
   cricketMatch.setMultiplayer(network.room,network.id,sendCricketEvent);
@@ -463,6 +540,10 @@ function frame(time){
   const nearbyBench=sitting&&!theatreSeatAnchor?seatAnchor:!sitting?findAvailableBench(benchSeats,player,network.room?.players,network.id):null;
   $('bench-action').hidden=!active||!nearbyBench;
   $('bench-action').textContent=sitting?'Stand up · V':'Sit on bench · V';
+  const nearCocktail=active&&!sitting&&djParty.nearCocktailBar(player);
+  syncCocktailMenu(nearCocktail);
+  dizzyVeil.hidden=dizzyStrength<=0;
+  dizzyVeil.dataset.active=String(dizzyStrength>0.05);
   const theatreSeat=$('auditorium-seat');
   const nearbyTheatreSeat=sitting&&theatreSeatAnchor?theatreSeatAnchor:!sitting?campusTheatre.findAvailableSeat(player,network.room?.players,network.id):null;
   theatreSeat.hidden=!active||!nearbyTheatreSeat;
@@ -499,6 +580,18 @@ function frame(time){
   if(third||reducedMotion.matches)runCameraMotion.reset();
   else camera.position.y+=runCameraMotion.update(dt,animation==='Run',cardboard);
   if(third){const offset=new THREE.Vector3(0,.45,3.8).applyQuaternion(camera.quaternion);ray.set(target,offset.clone().normalize());ray.far=offset.length();const obstruction=ray.intersectObjects(meshes,false)[0];if(obstruction)offset.setLength(Math.max(.2,obstruction.distance-.2));camera.position.add(offset);}
+  if(dizzyStrength>0){
+    const wobble=time*0.0032;
+    camera.rotateZ(Math.sin(wobble*1.7)*0.14*dizzyStrength);
+    camera.rotateX(Math.sin(wobble*2.2)*0.06*dizzyStrength);
+    camera.rotateY(Math.cos(wobble*1.3)*0.05*dizzyStrength);
+    camera.position.x+=Math.sin(wobble*1.15)*0.05*dizzyStrength;
+    camera.position.y+=Math.cos(wobble*1.45)*0.035*dizzyStrength;
+    camera.fov=BASE_FOV+Math.sin(wobble*1.9)*5*dizzyStrength;
+  }else if(camera.fov!==BASE_FOV){
+    camera.fov=BASE_FOV;
+  }
+  camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   renderer.setScissorTest(false);
   if(cardboard){stereo.aspect=.5;stereo.update(camera);const w=innerWidth,h=innerHeight;renderer.setScissorTest(true);renderer.setScissor(0,0,w/2,h);renderer.setViewport(0,0,w/2,h);renderer.render(scene,stereo.cameraL);renderer.setScissor(w/2,0,w/2,h);renderer.setViewport(w/2,0,w/2,h);renderer.render(scene,stereo.cameraR);renderer.setScissorTest(false);}
