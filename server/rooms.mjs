@@ -104,16 +104,6 @@ export class RoomService {
         const now=Date.now();if(now-(player.lastEmoteAt||0)<500)return;
         player.lastEmoteAt=now;this.broadcast(room,{type:'emote',id:session.id,emote:message.emote},session.id);return;
       }
-      if(message.type==='slap') {
-        if(room.phase!=='playing')return;
-        const target=room.players.get(message.to);
-        if(!target||target.id===session.id||target.connected===false)return;
-        const now=Date.now();if(now-(player.lastSlapAt||0)<1500)return;
-        const dx=(player.pose?.x??0)-(target.pose?.x??0),dy=(player.pose?.y??0)-(target.pose?.y??0),dz=(player.pose?.z??0)-(target.pose?.z??0);
-        if(Math.hypot(dx,dz)>3.2||Math.abs(dy)>2.2)return;
-        player.lastSlapAt=now;
-        this.broadcast(room,{type:'slap',from:session.id,fromName:player.name,to:target.id,toName:target.name,durationMs:5000});return;
-      }
       if(message.type==='carrom') {
         if(room.phase!=='playing')return;
         const event=message.event;
