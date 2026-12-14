@@ -238,34 +238,17 @@ test('a carrom participant can leave the board game without leaving the multipla
   f.service.close();
 });
 
-test('slap events require proximity, stay room-scoped, apply 5s slow duration, and are rate-limited',()=>{
-  const f=fixture(),a=f.connect('slap-a'),b=f.connect('slap-b'),c=f.connect('slap-c');
-  f.act(a,'create',{name:'Alice',character:0});f.act(b,'join',{name:'Bob',character:1,code:a.room});
-  f.act(c,'create',{name:'Other',character:2});
+test('retired slap messages cannot affect teammates',()=>{
+  const f=fixture(),a=f.connect('a'),b=f.connect('b');
+  f.act(a,'create',{name:'Alice',character:0});
+  f.act(b,'join',{name:'Bob',character:1,code:a.room});
   const room=f.service.rooms.get(a.room);room.phase='playing';
-  f.service.rooms.get(c.room).phase='playing';
-  // Place Bob far away first: slap must be ignored
   f.act(a,'pose',{pose:{x:25,y:0,z:0,yaw:0,animation:'Idle'}});
-  f.act(b,'pose',{pose:{x:35,y:0,z:0,yaw:0,animation:'Idle'}});
-  const beforeFar=f.messages.get('slap-b').length;
-  f.act(a,'slap',{to:'slap-b'});
-  assert.equal(f.messages.get('slap-b').length,beforeFar,'far slap is ignored');
-  // Cross-room slap and self-slap must be ignored
-  f.act(c,'pose',{pose:{x:25.5,y:0,z:0,yaw:0,animation:'Idle'}});
-  const beforeOther=f.messages.get('slap-c').length;
-  f.act(a,'slap',{to:'slap-c'});
-  assert.equal(f.messages.get('slap-c').length,beforeOther,'cross-room slap is ignored');
-  // Move Bob within range: slap broadcasts with 5000ms slow duration
-  f.act(b,'pose',{pose:{x:26.5,y:0,z:0,yaw:0,animation:'Idle'}});
-  f.act(a,'slap',{to:'slap-b'});
-  const slapMsg=f.messages.get('slap-b').at(-1);
-  assert.equal(slapMsg.type,'slap');
-  assert.equal(slapMsg.from,'slap-a');
-  assert.equal(slapMsg.to,'slap-b');
-  assert.equal(slapMsg.durationMs,5000);
-  // Immediate repeat slap is rate-limited
-  const afterOne=f.messages.get('slap-b').length;
-  f.act(a,'slap',{to:'slap-b'});
-  assert.equal(f.messages.get('slap-b').length,afterOne,'slap cooldown prevents spam');
+  f.act(b,'pose',{pose:{x:26,y:0,z:0,yaw:0,animation:'Idle'}});
+  const before=f.messages.get('b').length;
+  const pose={...room.players.get('b').pose};
+  f.act(a,'slap',{to:'b'});
+  assert.equal(f.messages.get('b').length,before);
+  assert.deepEqual(room.players.get('b').pose,pose);
   f.service.close();
 });
